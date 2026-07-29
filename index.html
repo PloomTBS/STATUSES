@@ -1,1 +1,910 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Statusline — Shift Time Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================= TOKENS ============================= */
+:root{
+  --bg:#0a0e17; --bg-elev:#0f1420; --surface:#141a29; --surface-2:#1b2233; --surface-3:#242c40;
+  --border:rgba(255,255,255,0.08); --border-strong:rgba(255,255,255,0.14);
+  --text:#e9edf5; --text-muted:#8b95ab; --text-faint:#5a6478;
+  --accent:#34d8b0; --accent-soft:rgba(52,216,176,0.14); --accent-strong:#1fb996;
+  --warn:#f5a623; --warn-soft:rgba(245,166,35,0.15);
+  --danger:#ff5c6c; --danger-soft:rgba(255,92,108,0.15);
+  --purple:#8b7cf6; --purple-soft:rgba(139,124,246,0.15);
+  --blue:#4ea1ff; --blue-soft:rgba(78,161,255,0.15);
+  --gray:#7a869b; --gray-soft:rgba(122,134,155,0.15);
+  --radius-lg:20px; --radius:14px; --radius-sm:9px;
+  --shadow:0 20px 60px -20px rgba(0,0,0,0.6);
+  --font-display:'Space Grotesk',sans-serif; --font-body:'Inter',sans-serif; --font-mono:'JetBrains Mono',monospace;
+}
+[data-theme="light"]{
+  --bg:#f3f4f8; --bg-elev:#ffffff; --surface:#ffffff; --surface-2:#f0f1f6; --surface-3:#e7e9f0;
+  --border:rgba(20,25,40,0.08); --border-strong:rgba(20,25,40,0.14);
+  --text:#161b28; --text-muted:#5c6579; --text-faint:#96a0b5;
+  --accent-strong:#0fae8a;
+  --shadow:0 20px 50px -24px rgba(30,35,60,0.25);
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%;}
+body{
+  background:
+    radial-gradient(1200px 600px at 15% -10%, rgba(52,216,176,0.08), transparent 60%),
+    radial-gradient(1000px 500px at 100% 0%, rgba(139,124,246,0.08), transparent 55%),
+    var(--bg);
+  color:var(--text); font-family:var(--font-body); -webkit-font-smoothing:antialiased;
+  min-height:100vh; transition:background .3s ease, color .3s ease;
+}
+::selection{background:var(--accent-soft); color:var(--text);}
+button{font-family:inherit; cursor:pointer;}
+.hidden{display:none !important;}
+::-webkit-scrollbar{width:10px; height:10px;}
+::-webkit-scrollbar-thumb{background:var(--surface-3); border-radius:10px;}
+::-webkit-scrollbar-track{background:transparent;}
 
+/* ============================= LAYOUT ============================= */
+.app{max-width:1180px; margin:0 auto; padding:28px 24px 80px;}
+.compact .app{max-width:1020px; padding:16px 18px 50px;}
+
+/* ---- Top bar ---- */
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:26px; flex-wrap:wrap;}
+.brand{display:flex; align-items:center; gap:10px;}
+.brand .mark{width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,var(--accent),var(--purple)); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:700; color:#0a0e17; font-size:16px;}
+.brand h1{font-family:var(--font-display); font-size:18px; font-weight:600; letter-spacing:-.01em;}
+.brand span.sub{display:block; font-size:11px; color:var(--text-faint); font-weight:500; margin-top:-2px;}
+.topbar-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.icon-btn{
+  width:38px; height:38px; border-radius:11px; border:1px solid var(--border); background:var(--surface);
+  color:var(--text-muted); display:flex; align-items:center; justify-content:center; transition:all .15s ease;
+}
+.icon-btn:hover{color:var(--text); border-color:var(--border-strong); background:var(--surface-2); transform:translateY(-1px);}
+.icon-btn svg{width:17px; height:17px;}
+
+/* ---- Tabs ---- */
+.tabs{display:flex; gap:4px; background:var(--surface); border:1px solid var(--border); padding:4px; border-radius:12px; margin-bottom:22px; width:fit-content;}
+.tab-btn{padding:8px 16px; border:none; background:transparent; color:var(--text-muted); font-size:13px; font-weight:600; border-radius:9px; transition:all .15s ease;}
+.tab-btn.active{background:var(--surface-3); color:var(--text);}
+.tab-btn:hover:not(.active){color:var(--text);}
+
+/* ---- Card base ---- */
+.card{
+  background:linear-gradient(180deg, var(--surface), var(--bg-elev));
+  border:1px solid var(--border); border-radius:var(--radius-lg); padding:22px;
+  box-shadow:var(--shadow);
+}
+.card + .card{margin-top:18px;}
+.card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:10px; flex-wrap:wrap;}
+.card-head h2{font-family:var(--font-display); font-size:15px; font-weight:600; letter-spacing:.01em;}
+.card-head .hint{font-size:12px; color:var(--text-faint);}
+
+/* ============================= STATUS GRID ============================= */
+.status-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px;}
+.status-btn{
+  position:relative; text-align:left; padding:13px 14px; border-radius:var(--radius); border:1px solid var(--border);
+  background:var(--surface-2); color:var(--text); transition:all .18s cubic-bezier(.2,.8,.3,1); overflow:hidden;
+}
+.status-btn:hover{transform:translateY(-2px); border-color:var(--border-strong); box-shadow:0 10px 24px -12px rgba(0,0,0,.5);}
+.status-btn .dot{width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:8px; box-shadow:0 0 0 4px var(--dot-soft,transparent);}
+.status-btn .label{font-size:13px; font-weight:600;}
+.status-btn .kb{position:absolute; top:8px; right:10px; font-family:var(--font-mono); font-size:10px; color:var(--text-faint);}
+.status-btn.active{background:var(--dot-soft); border-color:var(--dot,var(--accent)); box-shadow:0 0 0 1px var(--dot,var(--accent)) inset, 0 12px 28px -14px var(--dot,var(--accent));}
+.status-btn.active .label{color:var(--text);}
+
+/* ============================= TIMER ============================= */
+.timer-card{display:flex; align-items:center; gap:28px; flex-wrap:wrap; justify-content:space-between;}
+.timer-left{display:flex; align-items:center; gap:22px;}
+.ring-wrap{position:relative; width:132px; height:132px; flex:none;}
+.ring-wrap svg{transform:rotate(-90deg); width:132px; height:132px;}
+.ring-bg{fill:none; stroke:var(--border); stroke-width:8;}
+.ring-fg{fill:none; stroke:var(--ring-color,var(--accent)); stroke-width:8; stroke-linecap:round; transition:stroke-dashoffset .5s ease, stroke .4s ease;}
+.ring-center{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column;}
+.ring-center .pulse{width:9px; height:9px; border-radius:50%; background:var(--ring-color,var(--accent)); box-shadow:0 0 0 0 var(--ring-color,var(--accent)); animation:pulse 2s infinite;}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--ring-color,var(--accent)) 55%, transparent);}
+  70%{box-shadow:0 0 0 14px transparent;}
+  100%{box-shadow:0 0 0 0 transparent;}
+}
+.timer-info .eyebrow{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-faint); font-weight:600; margin-bottom:4px;}
+.timer-info .status-name{font-family:var(--font-display); font-size:26px; font-weight:700; letter-spacing:-.01em; margin-bottom:8px;}
+.timer-info .time{font-family:var(--font-mono); font-size:44px; font-weight:600; letter-spacing:.01em; line-height:1;}
+.timer-info .limit-note{margin-top:8px; font-size:12px; color:var(--text-muted);}
+.timer-info .limit-note.over{color:var(--danger); font-weight:600;}
+.timer-right{display:flex; flex-direction:column; gap:8px; align-items:flex-end;}
+.mini-stat{font-family:var(--font-mono); font-size:12px; color:var(--text-muted); text-align:right;}
+.mini-stat b{color:var(--text); font-weight:600;}
+.undo-btn{padding:8px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-muted); font-size:12px; font-weight:600; transition:all .15s ease;}
+.undo-btn:hover{color:var(--text); border-color:var(--border-strong);}
+.undo-btn:disabled{opacity:.4; cursor:not-allowed;}
+
+/* ============================= DASHBOARD ============================= */
+.summary-list{display:flex; flex-direction:column; gap:12px;}
+.summary-row{display:grid; grid-template-columns:170px 1fr 90px; align-items:center; gap:14px;}
+.summary-row .name{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600;}
+.summary-row .name .dot{width:8px; height:8px; border-radius:50%; flex:none;}
+.bar-track{height:9px; background:var(--surface-2); border-radius:6px; overflow:hidden; border:1px solid var(--border);}
+.bar-fill{height:100%; border-radius:6px; background:var(--bar-color,var(--accent)); width:0%; transition:width .7s cubic-bezier(.2,.8,.2,1); box-shadow:0 0 12px -2px var(--bar-color,var(--accent));}
+.summary-row .val{font-family:var(--font-mono); font-size:12.5px; color:var(--text-muted); text-align:right;}
+.summary-total{display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);}
+.summary-total .label{font-size:13px; font-weight:600; color:var(--text-muted);}
+.summary-total .val{font-family:var(--font-mono); font-size:20px; font-weight:700;}
+
+/* ============================= STATS GRID ============================= */
+.stats-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px;}
+.stat-tile{background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius); padding:16px;}
+.stat-tile .label{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-faint); font-weight:600; margin-bottom:8px;}
+.stat-tile .value{font-family:var(--font-display); font-size:22px; font-weight:700;}
+.stat-tile .value small{font-size:13px; color:var(--text-muted); font-weight:500;}
+
+/* ============================= TIMELINE ============================= */
+.timeline-search{width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:13px; margin-bottom:14px;}
+.timeline-search:focus{outline:none; border-color:var(--accent);}
+.timeline{position:relative; padding-left:18px;}
+.timeline::before{content:''; position:absolute; left:4px; top:4px; bottom:4px; width:1.5px; background:var(--border);}
+.tl-item{position:relative; padding:0 0 16px 18px;}
+.tl-item::before{content:''; position:absolute; left:-18px; top:4px; width:9px; height:9px; border-radius:50%; background:var(--dot,var(--accent)); box-shadow:0 0 0 3px var(--dot-soft,transparent);}
+.tl-item .row{display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+.tl-item .name{font-size:13.5px; font-weight:600;}
+.tl-item .dur{font-family:var(--font-mono); font-size:12px; color:var(--text-muted);}
+.tl-item .range{font-family:var(--font-mono); font-size:11.5px; color:var(--text-faint); margin-top:2px;}
+.empty-note{color:var(--text-faint); font-size:13px; padding:20px 0; text-align:center;}
+
+/* ============================= HISTORY ============================= */
+.history-controls{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+select.day-select{padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:13px; font-family:var(--font-body);}
+.export-row{display:flex; gap:8px;}
+.btn{padding:9px 15px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:12.5px; font-weight:600; transition:all .15s ease; display:inline-flex; align-items:center; gap:6px;}
+.btn:hover{border-color:var(--border-strong); transform:translateY(-1px);}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#06251d;}
+.btn.primary:hover{background:var(--accent-strong);}
+.btn.danger-outline{color:var(--danger); border-color:var(--danger-soft);}
+.btn.danger-outline:hover{background:var(--danger-soft);}
+
+/* ============================= GRID TWO-COL ============================= */
+.two-col{display:grid; grid-template-columns:1.1fr 0.9fr; gap:18px; align-items:start;}
+@media (max-width:860px){.two-col{grid-template-columns:1fr;}}
+
+/* ============================= MODAL / SETTINGS ============================= */
+.overlay{position:fixed; inset:0; background:rgba(5,7,12,.6); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; opacity:0; pointer-events:none; transition:opacity .2s ease;}
+.overlay.show{opacity:1; pointer-events:auto;}
+.modal{width:100%; max-width:640px; max-height:82vh; overflow-y:auto; background:var(--bg-elev); border:1px solid var(--border-strong); border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow); transform:translateY(12px); transition:transform .2s ease;}
+.overlay.show .modal{transform:translateY(0);}
+.modal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;}
+.modal-head h2{font-family:var(--font-display); font-size:17px; font-weight:600;}
+.close-x{width:30px; height:30px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-muted);}
+.settings-row{display:grid; grid-template-columns:26px 1.3fr 90px 90px; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);}
+.settings-row input[type="text"]{background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; color:var(--text); font-size:12.5px; width:100%;}
+.settings-row input[type="number"]{background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; color:var(--text); font-size:12.5px; width:100%;}
+.settings-row input[type="color"]{width:26px; height:26px; border:none; border-radius:50%; padding:0; background:none; cursor:pointer;}
+.settings-foot{display:flex; align-items:center; justify-content:space-between; margin-top:18px; padding-top:16px; border-top:1px solid var(--border); flex-wrap:wrap; gap:10px;}
+.toggle-row{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);}
+.switch{position:relative; width:38px; height:22px; background:var(--surface-3); border-radius:20px; border:1px solid var(--border); flex:none;}
+.switch input{opacity:0; width:0; height:0; position:absolute;}
+.switch .knob{position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--text-muted); transition:all .2s ease;}
+.switch input:checked + .knob{background:var(--accent); left:18px;}
+
+.toast{position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--surface-3); border:1px solid var(--border-strong); color:var(--text); padding:12px 18px; border-radius:12px; font-size:13px; font-weight:500; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:all .25s ease; z-index:200; display:flex; align-items:center; gap:8px;}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+.toast.warn{border-color:var(--danger-soft); color:var(--danger);}
+
+footer.foot{text-align:center; color:var(--text-faint); font-size:11.5px; margin-top:36px;}
+
+@media (max-width:600px){
+  .timer-info .time{font-size:34px;}
+  .summary-row{grid-template-columns:120px 1fr 70px;}
+}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">S</div>
+      <div>
+        <h1>Statusline</h1>
+        <span class="sub">Shift time tracker</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="settingsBtn" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+      <button class="icon-btn" id="compactBtn" title="Compact mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
+      </button>
+      <button class="icon-btn" id="fullscreenBtn" title="Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H5a2 2 0 00-2 2v3M16 3h3a2 2 0 012 2v3M8 21H5a2 2 0 01-2-2v-3M16 21h3a2 2 0 002-2v-3"/></svg>
+      </button>
+      <button class="icon-btn" id="themeBtn" title="Toggle theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="live">Live</button>
+    <button class="tab-btn" data-tab="history">History</button>
+  </div>
+
+  <!-- ================= LIVE TAB ================= -->
+  <div id="tab-live">
+
+    <div class="card timer-card">
+      <div class="timer-left">
+        <div class="ring-wrap">
+          <svg viewBox="0 0 132 132">
+            <circle class="ring-bg" cx="66" cy="66" r="58"/>
+            <circle class="ring-fg" id="ringFg" cx="66" cy="66" r="58" stroke-dasharray="364.4" stroke-dashoffset="364.4"/>
+          </svg>
+          <div class="ring-center">
+            <div class="pulse" id="pulseDot"></div>
+          </div>
+        </div>
+        <div class="timer-info">
+          <div class="eyebrow">Current status</div>
+          <div class="status-name" id="curStatusName">Offline</div>
+          <div class="time" id="curTime">00:00:00</div>
+          <div class="limit-note" id="limitNote"></div>
+        </div>
+      </div>
+      <div class="timer-right">
+        <div class="mini-stat">Switches today: <b id="switchCount">0</b></div>
+        <div class="mini-stat">Logged today: <b id="loggedTotal">0h 00m</b></div>
+        <button class="undo-btn" id="undoBtn" disabled>↺ Undo last switch</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Switch status</h2>
+        <span class="hint">Press 1–9 for shortcuts</span>
+      </div>
+      <div class="status-grid" id="statusGrid"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head">
+          <h2>Today's summary</h2>
+          <span class="hint" id="todayDateLabel"></span>
+        </div>
+        <div class="summary-list" id="summaryList"></div>
+        <div class="summary-total">
+          <span class="label">Total logged time</span>
+          <span class="val" id="summaryTotalVal">0h 00m</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2>Statistics</h2></div>
+        <div class="stats-grid" id="statsGrid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2>Timeline</h2>
+        <span class="hint" id="timelineHint"></span>
+      </div>
+      <input type="text" class="timeline-search" id="timelineSearch" placeholder="Search timeline by status name…">
+      <div class="timeline" id="timelineList"></div>
+    </div>
+
+  </div>
+
+  <!-- ================= HISTORY TAB ================= -->
+  <div id="tab-history" class="hidden">
+    <div class="card">
+      <div class="card-head">
+        <h2>Browse a previous day</h2>
+      </div>
+      <div class="history-controls">
+        <select class="day-select" id="daySelect"></select>
+        <div class="export-row">
+          <button class="btn" id="exportCsvBtn">⬇ Export CSV</button>
+          <button class="btn" id="exportJsonBtn">⬇ Export JSON</button>
+          <button class="btn danger-outline" id="resetBtn">Reset today</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-head"><h2 id="histSummaryTitle">Summary</h2></div>
+        <div class="summary-list" id="histSummaryList"></div>
+        <div class="summary-total">
+          <span class="label">Total logged time</span>
+          <span class="val" id="histSummaryTotalVal">0h 00m</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Statistics</h2></div>
+        <div class="stats-grid" id="histStatsGrid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Timeline</h2></div>
+      <div class="timeline" id="histTimelineList"></div>
+    </div>
+  </div>
+
+  <footer class="foot">Statusline — all data stays in your browser (localStorage). No backend, no tracking.</footer>
+</div>
+
+<!-- ================= SETTINGS MODAL ================= -->
+<div class="overlay" id="settingsOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Settings</h2>
+      <button class="close-x" id="closeSettings">✕</button>
+    </div>
+    <div id="settingsList"></div>
+    <div class="settings-foot">
+      <label class="toggle-row">
+        <span class="switch"><input type="checkbox" id="soundToggle"><span class="knob"></span></span>
+        Sound alert when a status exceeds its limit
+      </label>
+      <button class="btn primary" id="saveSettingsBtn">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================= DEFAULT CONFIG ============================= */
+const DEFAULT_STATUSES = [
+  {id:"available",   name:"Available",        category:"productive", color:"#34d8b0", limit:0},
+  {id:"break",        name:"Break",           category:"break",      color:"#f5a623", limit:15},
+  {id:"lunch",        name:"Lunch",           category:"break",      color:"#f5a623", limit:30},
+  {id:"away",         name:"Away",            category:"break",      color:"#f5a623", limit:10},
+  {id:"acw",          name:"After Contact Work", category:"productive", color:"#4ea1ff", limit:5},
+  {id:"backoffice",   name:"Back Office",     category:"productive", color:"#4ea1ff", limit:0},
+  {id:"busy",         name:"Busy",            category:"aux",        color:"#8b7cf6", limit:0},
+  {id:"calling",      name:"Calling Customer",category:"productive", color:"#34d8b0", limit:0},
+  {id:"chat",         name:"Chat",            category:"productive", color:"#34d8b0", limit:0},
+  {id:"coaching",     name:"Coaching",        category:"break",      color:"#8b7cf6", limit:20},
+  {id:"email",        name:"Email",           category:"productive", color:"#4ea1ff", limit:0},
+  {id:"failedconn",   name:"Failed Connect Agent", category:"aux",   color:"#ff5c6c", limit:0},
+  {id:"offline",      name:"Offline",         category:"aux",        color:"#7a869b", limit:0},
+  {id:"outboundcalls",name:"Outbound Calls",  category:"productive", color:"#34d8b0", limit:0},
+  {id:"outboundcamp", name:"Outbound Campaign",category:"productive",color:"#34d8b0", limit:0},
+  {id:"pendingbusy",  name:"Pending Busy",    category:"aux",        color:"#8b7cf6", limit:0},
+  {id:"precall",      name:"Pre-Call Work",   category:"productive", color:"#4ea1ff", limit:5},
+  {id:"social",       name:"Social Media",    category:"productive", color:"#4ea1ff", limit:0},
+  {id:"sysaux",       name:"System Aux",      category:"aux",        color:"#8b7cf6", limit:0},
+  {id:"teammeeting",  name:"Team Meeting",    category:"break",      color:"#8b7cf6", limit:60},
+  {id:"techissue",    name:"Technical Issue", category:"aux",        color:"#ff5c6c", limit:0},
+  {id:"training",     name:"Training",        category:"break",      color:"#8b7cf6", limit:60}
+];
+
+const LS_DATA = "statusline_data_v1";
+const LS_SETTINGS = "statusline_settings_v1";
+
+/* ============================= STATE ============================= */
+let settings = loadSettings();
+let data = loadData();
+let undoBuffer = null; // {prevLog(popped), prevCurrent}
+let ringCircumference = 2 * Math.PI * 58;
+
+function loadSettings(){
+  try{
+    const raw = localStorage.getItem(LS_SETTINGS);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      // merge in case new statuses added since last save
+      const ids = new Set(parsed.statuses.map(s=>s.id));
+      DEFAULT_STATUSES.forEach(d=>{ if(!ids.has(d.id)) parsed.statuses.push(d); });
+      return parsed;
+    }
+  }catch(e){}
+  return {statuses: JSON.parse(JSON.stringify(DEFAULT_STATUSES)), soundEnabled:true, theme:"dark", compact:false};
+}
+function saveSettings(){ localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); }
+
+function loadData(){
+  try{
+    const raw = localStorage.getItem(LS_DATA);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {days:{}};
+}
+function saveData(){ localStorage.setItem(LS_DATA, JSON.stringify(data)); }
+
+function todayKey(d){
+  d = d || new Date();
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function ensureDay(key){
+  if(!data.days[key]){
+    data.days[key] = {logs:[], current:null};
+  }
+  return data.days[key];
+}
+function statusById(id){ return settings.statuses.find(s=>s.id===id); }
+
+/* ============================= MIDNIGHT ROLLOVER ============================= */
+let activeDayKey = todayKey();
+function checkRollover(){
+  const nowKey = todayKey();
+  if(nowKey !== activeDayKey){
+    const oldDay = ensureDay(activeDayKey);
+    const midnight = new Date(); midnight.setHours(0,0,0,0);
+    if(oldDay.current){
+      oldDay.logs.push({status:oldDay.current.status, start:oldDay.current.start, end: midnight.getTime()-1});
+      const carried = oldDay.current.status;
+      const newDay = ensureDay(nowKey);
+      newDay.current = {status: carried, start: midnight.getTime()};
+      oldDay.current = null;
+    }
+    activeDayKey = nowKey;
+    saveData();
+    renderAll();
+    showToast("A new day has started — yesterday's data was saved.");
+  }
+}
+
+/* ============================= CORE ACTIONS ============================= */
+function switchStatus(id){
+  const day = ensureDay(activeDayKey);
+  const now = Date.now();
+  undoBuffer = {prevCurrent: day.current ? {...day.current} : null, poppedLogIndex: null};
+  if(day.current){
+    day.logs.push({status: day.current.status, start: day.current.start, end: now});
+  }
+  day.current = {status: id, start: now};
+  saveData();
+  document.getElementById("undoBtn").disabled = false;
+  renderAll();
+}
+
+function undoLast(){
+  if(!undoBuffer) return;
+  const day = ensureDay(activeDayKey);
+  // remove the log we just pushed (if a log was pushed) and restore previous current
+  if(day.logs.length){
+    const last = day.logs[day.logs.length-1];
+    // sanity check: the pushed log's status should match undoBuffer.prevCurrent.status
+    if(undoBuffer.prevCurrent && last.status === undoBuffer.prevCurrent.status){
+      day.logs.pop();
+    }
+  }
+  day.current = undoBuffer.prevCurrent;
+  undoBuffer = null;
+  saveData();
+  document.getElementById("undoBtn").disabled = true;
+  renderAll();
+  showToast("Last status switch undone.");
+}
+
+function resetToday(){
+  if(!confirm("Reset all of today's tracked data? This cannot be undone.")) return;
+  data.days[activeDayKey] = {logs:[], current:null};
+  saveData();
+  renderAll();
+  showToast("Today's session has been reset.");
+}
+
+/* ============================= FORMATTERS ============================= */
+function fmtHMS(ms){
+  const s = Math.max(0, Math.floor(ms/1000));
+  const h = String(Math.floor(s/3600)).padStart(2,"0");
+  const m = String(Math.floor((s%3600)/60)).padStart(2,"0");
+  const sec = String(s%60).padStart(2,"0");
+  return h+":"+m+":"+sec;
+}
+function fmtHM(ms){
+  const totalMin = Math.round(ms/60000);
+  const h = Math.floor(totalMin/60);
+  const m = totalMin%60;
+  if(h<=0) return m+"m";
+  return h+"h "+String(m).padStart(2,"0")+"m";
+}
+function fmtClock(ts){
+  const d = new Date(ts);
+  return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+
+/* ============================= COMPUTATION ============================= */
+function computeDayAggregates(day, includeLive){
+  const totals = {}; // id -> ms
+  const entries = day.logs.slice();
+  if(includeLive && day.current){
+    entries.push({status: day.current.status, start: day.current.start, end: Date.now()});
+  }
+  entries.forEach(e=>{
+    const dur = e.end - e.start;
+    totals[e.status] = (totals[e.status]||0) + dur;
+  });
+  return {totals, entries};
+}
+
+/* ============================= RENDER: STATUS GRID ============================= */
+function renderStatusGrid(){
+  const grid = document.getElementById("statusGrid");
+  grid.innerHTML = "";
+  const day = ensureDay(activeDayKey);
+  settings.statuses.forEach((s, idx)=>{
+    const btn = document.createElement("button");
+    btn.className = "status-btn" + (day.current && day.current.status===s.id ? " active":"");
+    btn.style.setProperty("--dot", s.color);
+    btn.style.setProperty("--dot-soft", s.color+"26");
+    btn.innerHTML = `<span class="dot" style="background:${s.color}"></span><span class="label">${escapeHtml(s.name)}</span>` + (idx<9 ? `<span class="kb">${idx+1}</span>`:"");
+    btn.addEventListener("click", ()=>switchStatus(s.id));
+    grid.appendChild(btn);
+  });
+}
+
+/* ============================= RENDER: TIMER ============================= */
+function renderTimer(){
+  const day = ensureDay(activeDayKey);
+  const nameEl = document.getElementById("curStatusName");
+  const timeEl = document.getElementById("curTime");
+  const noteEl = document.getElementById("limitNote");
+  const ring = document.getElementById("ringFg");
+  const pulse = document.getElementById("pulseDot");
+
+  if(!day.current){
+    nameEl.textContent = "Not started";
+    timeEl.textContent = "00:00:00";
+    noteEl.textContent = "Pick a status below to begin tracking.";
+    ring.style.setProperty("--ring-color","var(--text-faint)");
+    ring.style.strokeDashoffset = ringCircumference;
+    return;
+  }
+  const s = statusById(day.current.status) || {name:day.current.status, color:"#8b95ab", limit:0};
+  const elapsed = Date.now() - day.current.start;
+  nameEl.textContent = s.name;
+  timeEl.textContent = fmtHMS(elapsed);
+
+  let color = s.color;
+  let progress = 0;
+  if(s.limit && s.limit>0){
+    const limitMs = s.limit*60000;
+    progress = Math.min(1, elapsed/limitMs);
+    if(elapsed > limitMs){
+      color = "#ff5c6c";
+      const over = fmtHM(elapsed-limitMs);
+      noteEl.textContent = "⚠ Over limit by " + over + " (limit " + s.limit + "m)";
+      noteEl.className = "limit-note over";
+    } else {
+      const remain = fmtHM(limitMs-elapsed);
+      noteEl.textContent = remain + " remaining of " + s.limit + "m limit";
+      noteEl.className = "limit-note";
+    }
+  } else {
+    progress = 0.02 + (Math.min(elapsed, 3600000)/3600000)*0.98; // gentle fill over an hour, no hard limit
+    noteEl.textContent = "No time limit set for this status";
+    noteEl.className = "limit-note";
+  }
+  document.documentElement.style.setProperty("--ring-color-temp", color);
+  ring.style.setProperty("--ring-color", color);
+  ring.style.stroke = color;
+  pulse.style.background = color;
+  ring.style.strokeDashoffset = ringCircumference * (1-progress);
+}
+
+/* ============================= LIMIT WARNING SOUND ============================= */
+let audioCtx = null;
+function beep(){
+  if(!settings.soundEnabled) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = 880;
+    g.gain.value = 0.08;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+0.28);
+  }catch(e){}
+}
+let lastWarnedStatusKey = null;
+function checkLimitWarning(){
+  const day = ensureDay(activeDayKey);
+  if(!day.current) return;
+  const s = statusById(day.current.status);
+  if(!s || !s.limit) { lastWarnedStatusKey=null; return; }
+  const elapsed = Date.now()-day.current.start;
+  const key = day.current.status+"_"+day.current.start;
+  if(elapsed > s.limit*60000 && lastWarnedStatusKey!==key){
+    lastWarnedStatusKey = key;
+    beep();
+    showToast("⚠ "+s.name+" has exceeded its "+s.limit+"m limit.", true);
+  }
+}
+
+/* ============================= RENDER: SUMMARY / STATS / TIMELINE ============================= */
+function renderSummary(listElId, totalElId, day, includeLive){
+  const {totals} = computeDayAggregates(day, includeLive);
+  const list = document.getElementById(listElId);
+  list.innerHTML = "";
+  const grandTotal = Object.values(totals).reduce((a,b)=>a+b,0) || 1;
+  const items = settings.statuses.filter(s=>totals[s.id]).sort((a,b)=>totals[b.id]-totals[a.id]);
+  if(items.length===0){
+    list.innerHTML = `<div class="empty-note">No time logged yet for this day.</div>`;
+  }
+  items.forEach(s=>{
+    const dur = totals[s.id];
+    const pct = (dur/grandTotal*100);
+    const row = document.createElement("div");
+    row.className = "summary-row";
+    row.innerHTML = `
+      <div class="name"><span class="dot" style="background:${s.color}"></span>${escapeHtml(s.name)}</div>
+      <div class="bar-track"><div class="bar-fill" style="--bar-color:${s.color}; width:${pct}%"></div></div>
+      <div class="val">${fmtHM(dur)}</div>`;
+    list.appendChild(row);
+  });
+  document.getElementById(totalElId).textContent = fmtHM(Object.values(totals).reduce((a,b)=>a+b,0));
+}
+
+function renderStats(gridElId, day, includeLive){
+  const {totals, entries} = computeDayAggregates(day, includeLive);
+  const work = settings.statuses.filter(s=>s.category==="productive").reduce((sum,s)=>sum+(totals[s.id]||0),0);
+  const breakT = settings.statuses.filter(s=>s.category==="break").reduce((sum,s)=>sum+(totals[s.id]||0),0);
+  const breakEntries = entries.filter(e=>{ const s=statusById(e.status); return s && s.category==="break";});
+  let longest = 0;
+  breakEntries.forEach(e=>{ longest = Math.max(longest, e.end-e.start); });
+  const grid = document.getElementById(gridElId);
+  const tiles = [
+    {label:"Total work time", value: fmtHM(work)},
+    {label:"Total break time", value: fmtHM(breakT)},
+    {label:"Longest single break", value: longest? fmtHM(longest): "—"},
+    {label:"Status switches", value: entries.length + (day.current?1:0)},
+  ];
+  grid.innerHTML = "";
+  tiles.forEach(t=>{
+    const el = document.createElement("div");
+    el.className = "stat-tile";
+    el.innerHTML = `<div class="label">${t.label}</div><div class="value">${t.value}</div>`;
+    grid.appendChild(el);
+  });
+}
+
+function renderTimeline(listElId, day, includeLive, filter){
+  const list = document.getElementById(listElId);
+  list.innerHTML = "";
+  let entries = day.logs.slice();
+  if(includeLive && day.current){
+    entries.push({status:day.current.status, start:day.current.start, end:Date.now(), live:true});
+  }
+  entries.sort((a,b)=>a.start-b.start);
+  if(filter){
+    const f = filter.toLowerCase();
+    entries = entries.filter(e=>{ const s=statusById(e.status); return s && s.name.toLowerCase().includes(f); });
+  }
+  if(entries.length===0){
+    list.innerHTML = `<div class="empty-note">No timeline entries yet.</div>`;
+    return;
+  }
+  entries.forEach(e=>{
+    const s = statusById(e.status) || {name:e.status, color:"#8b95ab"};
+    const item = document.createElement("div");
+    item.className = "tl-item";
+    item.style.setProperty("--dot", s.color);
+    item.style.setProperty("--dot-soft", s.color+"33");
+    const dur = e.end - e.start;
+    item.innerHTML = `
+      <div class="row">
+        <span class="name">${escapeHtml(s.name)}${e.live?' <span style="color:var(--text-faint);font-weight:500;">(ongoing)</span>':''}</span>
+        <span class="dur">${fmtHM(dur)}</span>
+      </div>
+      <div class="range">${fmtClock(e.start)} → ${e.live? 'now' : fmtClock(e.end)}</div>`;
+    list.appendChild(item);
+  });
+}
+
+/* ============================= RENDER ALL ============================= */
+function renderAll(){
+  const day = ensureDay(activeDayKey);
+  renderStatusGrid();
+  renderTimer();
+  renderSummary("summaryList","summaryTotalVal", day, true);
+  renderStats("statsGrid", day, true);
+  renderTimeline("timelineList", day, true, document.getElementById("timelineSearch").value);
+  document.getElementById("switchCount").textContent = day.logs.length + (day.current?1:0);
+  document.getElementById("todayDateLabel").textContent = new Date().toLocaleDateString(undefined,{weekday:'short', month:'short', day:'numeric'});
+  document.getElementById("timelineHint").textContent = (day.logs.length + (day.current?1:0)) + " entries";
+  const {totals} = computeDayAggregates(day, true);
+  document.getElementById("loggedTotal").textContent = fmtHM(Object.values(totals).reduce((a,b)=>a+b,0));
+  document.getElementById("undoBtn").disabled = !undoBuffer;
+  renderHistorySelector();
+}
+
+/* ============================= HISTORY TAB ============================= */
+function renderHistorySelector(){
+  const sel = document.getElementById("daySelect");
+  const keys = Object.keys(data.days).sort().reverse();
+  const prevVal = sel.value;
+  sel.innerHTML = "";
+  if(keys.length===0){ keys.push(activeDayKey); ensureDay(activeDayKey); }
+  keys.forEach(k=>{
+    const opt = document.createElement("option");
+    opt.value = k;
+    const d = new Date(k+"T00:00:00");
+    opt.textContent = d.toLocaleDateString(undefined,{weekday:'short', year:'numeric', month:'short', day:'numeric'}) + (k===activeDayKey? " (today)":"");
+    sel.appendChild(opt);
+  });
+  if(prevVal && keys.includes(prevVal)) sel.value = prevVal;
+  renderHistoryView();
+}
+function renderHistoryView(){
+  const sel = document.getElementById("daySelect");
+  const key = sel.value || activeDayKey;
+  const day = ensureDay(key);
+  const isToday = key === activeDayKey;
+  document.getElementById("histSummaryTitle").textContent = "Summary — " + key;
+  renderSummary("histSummaryList","histSummaryTotalVal", day, isToday);
+  renderStats("histStatsGrid", day, isToday);
+  renderTimeline("histTimelineList", day, isToday, "");
+}
+
+/* ============================= EXPORT ============================= */
+function currentExportDayKey(){
+  return document.getElementById("tab-history").classList.contains("hidden") ? activeDayKey : document.getElementById("daySelect").value;
+}
+function exportCSV(){
+  const key = currentExportDayKey();
+  const day = ensureDay(key);
+  const {entries} = computeDayAggregates(day, key===activeDayKey);
+  let csv = "Status,Start,End,Duration (min)\n";
+  entries.sort((a,b)=>a.start-b.start).forEach(e=>{
+    const s = statusById(e.status);
+    csv += `"${s?s.name:e.status}",${new Date(e.start).toLocaleTimeString()},${new Date(e.end).toLocaleTimeString()},${Math.round((e.end-e.start)/60000)}\n`;
+  });
+  downloadFile(csv, "statusline_"+key+".csv", "text/csv");
+}
+function exportJSON(){
+  const key = currentExportDayKey();
+  const day = ensureDay(key);
+  downloadFile(JSON.stringify({date:key, day}, null, 2), "statusline_"+key+".json", "application/json");
+}
+function downloadFile(content, filename, mime){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ============================= TOAST ============================= */
+let toastTimer = null;
+function showToast(msg, isWarn){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast show" + (isWarn?" warn":"");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.classList.remove("show"); }, 3200);
+}
+
+/* ============================= SETTINGS MODAL ============================= */
+function openSettings(){
+  const list = document.getElementById("settingsList");
+  list.innerHTML = "";
+  settings.statuses.forEach(s=>{
+    const row = document.createElement("div");
+    row.className = "settings-row";
+    row.innerHTML = `
+      <input type="color" value="${s.color}" data-field="color" data-id="${s.id}">
+      <input type="text" value="${escapeAttr(s.name)}" data-field="name" data-id="${s.id}">
+      <input type="number" min="0" value="${s.limit||0}" data-field="limit" data-id="${s.id}" title="Limit (min), 0 = none">
+      <span style="font-size:11px;color:var(--text-faint);">${s.category}</span>
+    `;
+    list.appendChild(row);
+  });
+  document.getElementById("soundToggle").checked = settings.soundEnabled;
+  document.getElementById("settingsOverlay").classList.add("show");
+}
+function closeSettings(){ document.getElementById("settingsOverlay").classList.remove("show"); }
+function saveSettingsFromModal(){
+  const list = document.getElementById("settingsList");
+  list.querySelectorAll("input[data-field]").forEach(inp=>{
+    const s = statusById(inp.dataset.id);
+    if(!s) return;
+    if(inp.dataset.field==="color") s.color = inp.value;
+    if(inp.dataset.field==="name") s.name = inp.value.trim() || s.name;
+    if(inp.dataset.field==="limit") s.limit = Math.max(0, parseInt(inp.value)||0);
+  });
+  settings.soundEnabled = document.getElementById("soundToggle").checked;
+  saveSettings();
+  closeSettings();
+  renderAll();
+  showToast("Settings saved.");
+}
+
+/* ============================= THEME / COMPACT / FULLSCREEN ============================= */
+function applyTheme(){
+  document.documentElement.setAttribute("data-theme", settings.theme);
+}
+function toggleTheme(){
+  settings.theme = settings.theme==="dark" ? "light" : "dark";
+  saveSettings(); applyTheme();
+}
+function applyCompact(){
+  document.getElementById("appRoot").parentElement.classList.toggle("compact", settings.compact);
+  document.body.classList.toggle("compact", settings.compact);
+}
+function toggleCompact(){
+  settings.compact = !settings.compact;
+  saveSettings(); applyCompact();
+}
+function toggleFullscreen(){
+  if(!document.fullscreenElement){ document.documentElement.requestFullscreen().catch(()=>{}); }
+  else { document.exitFullscreen(); }
+}
+
+/* ============================= TABS ============================= */
+function switchTab(tab){
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  document.getElementById("tab-live").classList.toggle("hidden", tab!=="live");
+  document.getElementById("tab-history").classList.toggle("hidden", tab!=="history");
+  if(tab==="history") renderHistorySelector();
+}
+
+/* ============================= HELPERS ============================= */
+function escapeHtml(str){ return String(str).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function escapeAttr(str){ return escapeHtml(str); }
+
+/* ============================= EVENTS ============================= */
+document.getElementById("settingsBtn").addEventListener("click", openSettings);
+document.getElementById("closeSettings").addEventListener("click", closeSettings);
+document.getElementById("settingsOverlay").addEventListener("click", (e)=>{ if(e.target.id==="settingsOverlay") closeSettings(); });
+document.getElementById("saveSettingsBtn").addEventListener("click", saveSettingsFromModal);
+document.getElementById("themeBtn").addEventListener("click", toggleTheme);
+document.getElementById("compactBtn").addEventListener("click", toggleCompact);
+document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
+document.getElementById("undoBtn").addEventListener("click", undoLast);
+document.getElementById("resetBtn").addEventListener("click", resetToday);
+document.getElementById("exportCsvBtn").addEventListener("click", exportCSV);
+document.getElementById("exportJsonBtn").addEventListener("click", exportJSON);
+document.getElementById("daySelect").addEventListener("change", renderHistoryView);
+document.getElementById("timelineSearch").addEventListener("input", ()=>{
+  const day = ensureDay(activeDayKey);
+  renderTimeline("timelineList", day, true, document.getElementById("timelineSearch").value);
+});
+document.querySelectorAll(".tab-btn").forEach(b=>b.addEventListener("click", ()=>switchTab(b.dataset.tab)));
+
+document.addEventListener("keydown", (e)=>{
+  if(e.target.tagName==="INPUT" || e.target.tagName==="TEXTAREA") return;
+  const n = parseInt(e.key);
+  if(n>=1 && n<=9 && settings.statuses[n-1]){
+    switchStatus(settings.statuses[n-1].id);
+  }
+});
+
+/* ============================= INIT ============================= */
+function init(){
+  applyTheme();
+  applyCompact();
+  if(!data.days[activeDayKey]) ensureDay(activeDayKey);
+  saveData();
+  renderAll();
+  setInterval(()=>{
+    checkRollover();
+    renderTimer();
+    checkLimitWarning();
+    document.getElementById("switchCount").textContent = (ensureDay(activeDayKey).logs.length) + (ensureDay(activeDayKey).current?1:0);
+    const day = ensureDay(activeDayKey);
+    const {totals} = computeDayAggregates(day, true);
+    document.getElementById("loggedTotal").textContent = fmtHM(Object.values(totals).reduce((a,b)=>a+b,0));
+  }, 1000);
+  // lighter full re-render (bars/timeline/stats) every 30s to keep them fresh without jank
+  setInterval(()=>{
+    const day = ensureDay(activeDayKey);
+    renderSummary("summaryList","summaryTotalVal", day, true);
+    renderStats("statsGrid", day, true);
+  }, 30000);
+}
+init();
+})();
+</script>
+</body>
+</html>
