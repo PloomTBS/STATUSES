@@ -209,6 +209,8 @@ select.day-select{padding:9px 12px; border-radius:10px; border:1px solid var(--b
 .team-summary-strip{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;}
 .team-summary-chip{display:flex; align-items:center; gap:7px; padding:7px 12px; border-radius:99px; background:var(--surface-2); border:1px solid var(--border); font-size:12px; font-weight:600;}
 .team-summary-chip .dot{width:7px; height:7px; border-radius:50%;}
+.sync-dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin-right:6px; box-shadow:0 0 0 3px var(--accent-soft); vertical-align:middle;}
+.sync-dot.off{background:var(--danger); box-shadow:0 0 0 3px var(--danger-soft);}
 
 /* ============================= MODAL / SETTINGS ============================= */
 .overlay{position:fixed; inset:0; background:rgba(5,7,12,.6); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; opacity:0; pointer-events:none; transition:opacity .2s ease;}
@@ -360,7 +362,7 @@ footer.foot{text-align:center; color:var(--text-faint); font-size:11.5px; margin
     <div class="card">
       <div class="card-head">
         <h2>Who's on what right now</h2>
-        <span class="hint" id="teamSyncHint">—</span>
+        <span class="hint" id="teamSyncHint"><span class="sync-dot off"></span>Connecting…</span>
       </div>
       <div class="team-summary-strip" id="teamSummaryStrip"></div>
       <div class="team-toolbar">
@@ -407,7 +409,7 @@ footer.foot{text-align:center; color:var(--text-faint); font-size:11.5px; margin
     </div>
   </div>
 
-  <footer class="foot">Statusline — status data stays in your browser (localStorage). Team view syncs across tabs on this device, and across devices when shared storage is available. No tracking.</footer>
+  <footer class="foot">Statusline — your personal status data stays in your browser. The Team tab syncs current status only, via a free public JSON endpoint. No accounts, no tracking.</footer>
 </div>
 
 <!-- ================= SETTINGS MODAL ================= -->
@@ -477,16 +479,30 @@ const LS_DATA = "statusline_data_v1";
 const LS_SETTINGS = "statusline_settings_v1";
 const LS_USERNAME = "statusline_username_v1";
 const LS_ROSTER = "statusline_roster_v1";
-const ROSTER_STALE_MS = 20 * 60 * 1000; // 20 minutes without an update = considered stale
-const HAS_SHARED_STORAGE = (typeof window.storage !== "undefined" && window.storage && typeof window.storage.set === "function");
+
+/* ============================= TEAM SYNC (textdb.online, zero-config) ============================= */
+const REMOTE_KEY = "statusline_global_team_roster_v1_9k8j7h6g5f4d3s2a1z";
+const REMOTE_READ_URL = "https://textdb.online/" + REMOTE_KEY;
+const REMOTE_UPDATE_URL = "https://textdb.online/update";
+const HEARTBEAT_MS = 3 * 60 * 1000;
+const REMOTE_POLL_MS = 10 * 1000;
+const ROSTER_STALE_MS = 5 * 60 * 1000;
+const ROSTER_HIDE_MS  = 30 * 60 * 1000;
+const REMOTE_PRUNE_MS = 2 * 60 * 60 * 1000;
 
 /* ============================= STATE ============================= */
 let settings = loadSettings();
 let data = loadData();
 let myName = localStorage.getItem(LS_USERNAME) || "";
-let undoBuffer = null; // {prevCurrent}
+let undoBuffer = null;
 let ringCircumference = 2 * Math.PI * 58;
-let teamRoster = {}; // name -> {name,statusId,statusName,color,updatedAt}
+let teamRoster = {};
+
+let lastRemoteWriteAt = 0;
+let lastPublishedFingerprint = "";
+let remotePollTimer = null;
+let inflightWrite = null;
+let syncOk = false;
 
 function loadSettings(){
   try{
@@ -516,9 +532,7 @@ function todayKey(d){
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
 function ensureDay(key){
-  if(!data.days[key]){
-    data.days[key] = {logs:[], current:null};
-  }
+  if(!data.days[key]){ data.days[key] = {logs:[], current:null}; }
   return data.days[key];
 }
 function statusById(id){ return settings.statuses.find(s=>s.id===id); }
@@ -540,7 +554,7 @@ function checkRollover(){
     activeDayKey = nowKey;
     saveData();
     renderAll();
-    publishMyStatus();
+    publishMyStatus(true);
     showToast("A new day has started — yesterday's data was saved.");
   }
 }
@@ -557,7 +571,7 @@ function switchStatus(id){
   saveData();
   document.getElementById("undoBtn").disabled = false;
   renderAll();
-  publishMyStatus();
+  publishMyStatus(true);
 }
 
 function undoLast(){
@@ -574,7 +588,7 @@ function undoLast(){
   saveData();
   document.getElementById("undoBtn").disabled = true;
   renderAll();
-  publishMyStatus();
+  publishMyStatus(true);
   showToast("Last status switch undone.");
 }
 
@@ -583,7 +597,7 @@ function resetToday(){
   data.days[activeDayKey] = {logs:[], current:null};
   saveData();
   renderAll();
-  publishMyStatus();
+  publishMyStatus(true);
   showToast("Today's session has been reset.");
 }
 
@@ -907,7 +921,7 @@ function saveSettingsFromModal(){
   saveSettings();
   closeSettings();
   renderAll();
-  publishMyStatus();
+  publishMyStatus(true);
   showToast("Settings saved.");
 }
 
@@ -930,7 +944,7 @@ function openNameModal(forceRequired){
   setTimeout(()=>document.getElementById("nameInput").focus(), 50);
 }
 function closeNameModal(){
-  if(!myName) return; // name is required before dismissing the very first time
+  if(!myName) return;
   document.getElementById("nameOverlay").classList.remove("show");
 }
 function saveNameFromModal(){
@@ -941,10 +955,8 @@ function saveNameFromModal(){
   localStorage.setItem(LS_USERNAME, myName);
   updateUserChip();
   document.getElementById("nameOverlay").classList.remove("show");
-  if(oldName && oldName !== myName){
-    removeFromRoster(oldName);
-  }
-  publishMyStatus();
+  if(oldName && oldName !== myName){ removeFromRoster(oldName); }
+  publishMyStatus(true);
   refreshTeamRoster();
   showToast("Welcome, " + myName + "!");
 }
@@ -956,73 +968,153 @@ function loadRosterLocal(){
 function saveRosterLocal(roster){
   localStorage.setItem(LS_ROSTER, JSON.stringify(roster));
 }
-function removeFromRoster(name){
-  const roster = loadRosterLocal();
-  delete roster[name];
-  saveRosterLocal(roster);
-  if(HAS_SHARED_STORAGE){
-    window.storage.delete("roster:"+name, true).catch(()=>{});
+
+function setSyncHint(state, extra){
+  const el = document.getElementById("teamSyncHint");
+  if(!el) return;
+  syncOk = state === "ok";
+  const dot = `<span class="sync-dot${syncOk?'':' off'}"></span>`;
+  if(state === "ok") el.innerHTML = dot + "Live" + (extra ? " · " + extra : "");
+  else if(state === "connecting") el.innerHTML = dot + "Connecting…";
+  else if(state === "offline") el.innerHTML = dot + "Offline — showing last known";
+}
+
+async function fetchRemoteBlob(){
+  const resp = await fetch(REMOTE_READ_URL + "?_=" + Date.now(), {cache:"no-store"});
+  if(!resp.ok) throw new Error("HTTP "+resp.status);
+  const text = await resp.text();
+  if(!text || !text.trim()) return {users:{}};
+  try{
+    const parsed = JSON.parse(text);
+    if(!parsed || typeof parsed !== "object" || !parsed.users) return {users:{}};
+    return parsed;
+  }catch(e){
+    return {users:{}};
   }
 }
-function publishMyStatus(){
-  if(!myName) return;
+
+async function writeRemoteBlob(blob){
+  const body = new URLSearchParams();
+  body.set("key", REMOTE_KEY);
+  body.set("value", JSON.stringify(blob));
+  const resp = await fetch(REMOTE_UPDATE_URL, {
+    method:"POST",
+    headers:{"Content-Type":"application/x-www-form-urlencoded"},
+    body: body.toString(),
+    cache:"no-store"
+  });
+  if(!resp.ok) throw new Error("HTTP "+resp.status);
+  return true;
+}
+
+function buildMyEntry(){
   const day = ensureDay(activeDayKey);
   const s = day.current ? statusById(day.current.status) : null;
-  const entry = {
+  return {
     name: myName,
     statusId: s ? s.id : null,
     statusName: s ? s.name : "Not started",
     color: s ? s.color : "#7a869b",
     updatedAt: Date.now()
   };
+}
+
+function fingerprintOf(entry){
+  return (entry.statusId||"none") + "|" + entry.statusName + "|" + entry.color;
+}
+
+async function publishMyStatus(force){
+  if(!myName) return;
+  const entry = buildMyEntry();
+
   const roster = loadRosterLocal();
   roster[myName] = entry;
   saveRosterLocal(roster);
-  if(HAS_SHARED_STORAGE){
-    window.storage.set("roster:"+myName, JSON.stringify(entry), true).catch(()=>{});
-  }
+
+  const fp = fingerprintOf(entry);
+  const now = Date.now();
+  const changed = fp !== lastPublishedFingerprint;
+  const dueForHeartbeat = (now - lastRemoteWriteAt) >= HEARTBEAT_MS;
+  if(!force && !changed && !dueForHeartbeat) return;
+
+  const doWrite = async ()=>{
+    let blob = {users:{}};
+    try{ blob = await fetchRemoteBlob(); }catch(e){}
+    if(!blob.users) blob.users = {};
+    blob.users[myName] = entry;
+    const cutoff = Date.now() - REMOTE_PRUNE_MS;
+    Object.keys(blob.users).forEach(n=>{
+      const u = blob.users[n];
+      if(!u || (u.updatedAt||0) < cutoff) delete blob.users[n];
+    });
+    await writeRemoteBlob(blob);
+    lastRemoteWriteAt = Date.now();
+    lastPublishedFingerprint = fp;
+    teamRoster = blob.users;
+    saveRosterLocal(teamRoster);
+    setSyncHint("ok", "updated " + new Date().toLocaleTimeString());
+    renderTeamTab();
+  };
+
+  inflightWrite = (inflightWrite || Promise.resolve())
+    .then(doWrite)
+    .catch((e)=>{ setSyncHint("offline"); });
+  return inflightWrite;
 }
+
 async function refreshTeamRoster(){
-  let roster = loadRosterLocal();
-  if(HAS_SHARED_STORAGE){
-    try{
-      const listRes = await window.storage.list("roster:", true);
-      if(listRes && listRes.keys && listRes.keys.length){
-        const merged = {};
-        for(const k of listRes.keys){
-          try{
-            const r = await window.storage.get(k, true);
-            if(r && r.value){
-              const entry = JSON.parse(r.value);
-              if(entry && entry.name) merged[entry.name] = entry;
-            }
-          }catch(e){}
-        }
-        roster = merged;
-      }
-    }catch(e){}
+  try{
+    const blob = await fetchRemoteBlob();
+    const remoteUsers = blob.users || {};
+    const local = loadRosterLocal();
+
+    const merged = {};
+    Object.keys(remoteUsers).forEach(n=>{ merged[n] = remoteUsers[n]; });
+    if(myName && local[myName]){
+      const mine = local[myName];
+      const rem  = merged[myName];
+      if(!rem || (mine.updatedAt||0) > (rem.updatedAt||0)) merged[myName] = mine;
+    }
+
+    teamRoster = merged;
+    saveRosterLocal(merged);
+    setSyncHint("ok", "synced " + new Date().toLocaleTimeString());
+  }catch(e){
+    teamRoster = loadRosterLocal();
+    setSyncHint("offline");
   }
-  teamRoster = roster;
-  document.getElementById("teamSyncHint").textContent = HAS_SHARED_STORAGE
-    ? "Synced across devices"
-    : "Synced across tabs on this device";
   renderTeamTab();
 }
+
+async function removeFromRoster(name){
+  const roster = loadRosterLocal();
+  delete roster[name];
+  saveRosterLocal(roster);
+  try{
+    const blob = await fetchRemoteBlob();
+    if(blob.users && blob.users[name]){
+      delete blob.users[name];
+      await writeRemoteBlob(blob);
+    }
+  }catch(e){}
+}
+
 function renderTeamTab(){
   const filter = (document.getElementById("teamSearch").value || "").toLowerCase().trim();
   const listEl = document.getElementById("teamList");
-  const strip = document.getElementById("teamSummaryStrip");
+  const strip  = document.getElementById("teamSummaryStrip");
   const noteEl = document.getElementById("teamNote");
   const countPill = document.getElementById("teamCountPill");
 
-  let people = Object.values(teamRoster);
+  const now = Date.now();
+  let people = Object.values(teamRoster).filter(p=>{
+    return p && p.name && (now - (p.updatedAt||0)) < ROSTER_HIDE_MS;
+  });
+
   countPill.textContent = people.length;
 
-  noteEl.textContent = HAS_SHARED_STORAGE
-    ? "Everyone who has opened this page and entered their name shows up here with their current status."
-    : "This view syncs live across browser tabs on this device. To see teammates on other computers, this page needs to run with shared storage enabled.";
+  noteEl.textContent = "Everyone who opens this page and enters their name shows up here automatically. Only the current status is shared — your timers and history stay private on your device.";
 
-  // Summary strip: count by status
   const byStatus = {};
   people.forEach(p=>{
     const key = p.statusName || "Not started";
@@ -1044,7 +1136,7 @@ function renderTeamTab(){
 
   listEl.innerHTML = "";
   if(people.length===0){
-    listEl.innerHTML = `<div class="empty-note">No teammates found yet. Once colleagues open this page and enter their name, they'll show up here.</div>`;
+    listEl.innerHTML = `<div class="empty-note">No teammates online yet. Once colleagues open this page and enter their name, they'll show up here.</div>`;
     return;
   }
   people.forEach(p=>{
@@ -1056,7 +1148,7 @@ function renderTeamTab(){
       <div class="avatar">${initials(p.name)}</div>
       <div class="who">
         <div class="nm">${escapeHtml(p.name)} ${isMe?'<span class="you-tag">You</span>':''}</div>
-        ${isStale?'<span class="stale-tag">May be inactive</span>':''}
+        ${isStale?'<span class="stale-tag">Inactive — no recent update</span>':''}
       </div>
       <div class="status-pill" style="--pill-color:${p.color||'#7a869b'}; --pill-soft:${(p.color||'#7a869b')}22">
         <span class="dot"></span>${escapeHtml(p.statusName || "Not started")}
@@ -1067,17 +1159,12 @@ function renderTeamTab(){
 }
 
 /* ============================= THEME / COMPACT / FULLSCREEN ============================= */
-function applyTheme(){
-  document.documentElement.setAttribute("data-theme", settings.theme);
-}
+function applyTheme(){ document.documentElement.setAttribute("data-theme", settings.theme); }
 function toggleTheme(){
   settings.theme = settings.theme==="dark" ? "light" : "dark";
   saveSettings(); applyTheme();
 }
-function applyCompact(){
-  document.getElementById("appRoot").parentElement.classList.toggle("compact", settings.compact);
-  document.body.classList.toggle("compact", settings.compact);
-}
+function applyCompact(){ document.body.classList.toggle("compact", settings.compact); }
 function toggleCompact(){
   settings.compact = !settings.compact;
   saveSettings(); applyCompact();
@@ -1136,10 +1223,15 @@ document.addEventListener("keydown", (e)=>{
 
 window.addEventListener("storage", (e)=>{
   if(e.key===LS_ROSTER && !document.getElementById("tab-team").classList.contains("hidden")){
-    refreshTeamRoster();
+    teamRoster = loadRosterLocal();
+    renderTeamTab();
   }
 });
 window.addEventListener("beforeunload", ()=>{ saveData(); });
+
+document.addEventListener("visibilitychange", ()=>{
+  if(!document.hidden) refreshTeamRoster();
+});
 
 /* ============================= INIT ============================= */
 function init(){
@@ -1150,10 +1242,12 @@ function init(){
   updateUserChip();
   renderAll();
 
+  setSyncHint("connecting");
+
   if(!myName){
     openNameModal(true);
   }else{
-    publishMyStatus();
+    publishMyStatus(true);
   }
   refreshTeamRoster();
 
@@ -1173,13 +1267,14 @@ function init(){
     renderStats("statsGrid", day, true);
   }, 30000);
 
-  // heartbeat: keep my roster entry fresh, and refresh the team view periodically
+  remotePollTimer = setInterval(()=>{
+    if(document.hidden) return;
+    refreshTeamRoster();
+  }, REMOTE_POLL_MS);
+
   setInterval(()=>{
-    if(myName) publishMyStatus();
-    if(!document.getElementById("tab-team").classList.contains("hidden")){
-      refreshTeamRoster();
-    }
-  }, 15000);
+    if(myName) publishMyStatus(false);
+  }, HEARTBEAT_MS);
 }
 init();
 })();
