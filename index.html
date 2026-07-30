@@ -3,770 +3,1074 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Statusline — Shift Time Tracker</title>
+<title>Status Desk — Time in Status Tracker</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* ============================= TOKENS ============================= */
+/* ============================================================
+   TOKENS
+   ============================================================ */
 :root{
-  --bg:#0a0e17; --bg-elev:#0f1420; --surface:#141a29; --surface-2:#1b2233; --surface-3:#242c40;
-  --border:rgba(255,255,255,0.08); --border-strong:rgba(255,255,255,0.14);
-  --text:#e9edf5; --text-muted:#8b95ab; --text-faint:#5a6478;
-  --accent:#34d8b0; --accent-soft:rgba(52,216,176,0.14); --accent-strong:#1fb996;
-  --warn:#f5a623; --warn-soft:rgba(245,166,35,0.15);
-  --danger:#ff5c6c; --danger-soft:rgba(255,92,108,0.15);
-  --purple:#8b7cf6; --purple-soft:rgba(139,124,246,0.15);
-  --blue:#4ea1ff; --blue-soft:rgba(78,161,255,0.15);
-  --gray:#7a869b; --gray-soft:rgba(122,134,155,0.15);
-  --radius-lg:20px; --radius:14px; --radius-sm:9px;
-  --shadow:0 20px 60px -20px rgba(0,0,0,0.6);
-  --font-display:'Space Grotesk',sans-serif; --font-body:'Inter',sans-serif; --font-mono:'JetBrains Mono',monospace;
+  --bg:#0B0F17;
+  --bg-grid: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.035) 1px, transparent 0);
+  --surface:#131826;
+  --surface-2:#1A2033;
+  --surface-3:#212842;
+  --border:#232A3D;
+  --border-soft:#1B2133;
+  --text:#E7EBF3;
+  --text-dim:#8B95AC;
+  --text-faint:#5B6480;
+  --brand:#4C7CF3;
+  --brand-dim:#2F4EA8;
+  --success:#34D399;
+  --warning:#FBBF24;
+  --danger:#F87171;
+  --radius-sm:10px;
+  --radius-md:16px;
+  --radius-lg:22px;
+  --shadow-card: 0 1px 0 rgba(255,255,255,0.03) inset, 0 10px 30px -12px rgba(0,0,0,0.6);
+  --font-display:'Manrope', sans-serif;
+  --font-ui:'Inter', sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
 }
-[data-theme="light"]{
-  --bg:#f3f4f8; --bg-elev:#ffffff; --surface:#ffffff; --surface-2:#f0f1f6; --surface-3:#e7e9f0;
-  --border:rgba(20,25,40,0.08); --border-strong:rgba(20,25,40,0.14);
-  --text:#161b28; --text-muted:#5c6579; --text-faint:#96a0b5;
-  --accent-strong:#0fae8a;
-  --shadow:0 20px 50px -24px rgba(30,35,60,0.25);
+html[data-theme="light"]{
+  --bg:#F3F5FA;
+  --bg-grid: radial-gradient(circle at 1px 1px, rgba(10,15,25,0.05) 1px, transparent 0);
+  --surface:#FFFFFF;
+  --surface-2:#F7F8FC;
+  --surface-3:#EEF1F8;
+  --border:#E3E7F0;
+  --border-soft:#EBEEF5;
+  --text:#151A26;
+  --text-dim:#5B6478;
+  --text-faint:#94A0B8;
+  --shadow-card: 0 1px 0 rgba(255,255,255,0.6) inset, 0 10px 30px -14px rgba(30,40,70,0.18);
 }
+
 *{box-sizing:border-box; margin:0; padding:0;}
-html,body{height:100%;}
 body{
   background:
-    radial-gradient(1200px 600px at 15% -10%, rgba(52,216,176,0.08), transparent 60%),
-    radial-gradient(1000px 500px at 100% 0%, rgba(139,124,246,0.08), transparent 55%),
-    var(--bg);
-  color:var(--text); font-family:var(--font-body); -webkit-font-smoothing:antialiased;
-  min-height:100vh; transition:background .3s ease, color .3s ease;
+    linear-gradient(180deg, var(--bg) 0%, var(--bg) 100%),
+    var(--bg-grid);
+  background-size: auto, 22px 22px;
+  color:var(--text);
+  font-family:var(--font-ui);
+  min-height:100vh;
+  transition: background-color .3s ease, color .3s ease;
+  -webkit-font-smoothing:antialiased;
 }
-::selection{background:var(--accent-soft); color:var(--text);}
+.app{
+  max-width:1180px;
+  margin:0 auto;
+  padding:20px 24px 80px;
+}
+.app.compact .status-btn{padding:10px 14px; font-size:12.5px;}
+.app.compact .hero{padding:22px;}
+.app.compact .ring-wrap{width:150px;height:150px;}
+.app.compact .timer-value{font-size:40px;}
+.app.compact .dash-card{padding:14px;}
+::selection{background:var(--brand); color:white;}
 button{font-family:inherit; cursor:pointer;}
-.hidden{display:none !important;}
-::-webkit-scrollbar{width:10px; height:10px;}
-::-webkit-scrollbar-thumb{background:var(--surface-3); border-radius:10px;}
-::-webkit-scrollbar-track{background:transparent;}
+input, select{font-family:inherit;}
 
-/* ============================= LAYOUT ============================= */
-.app{max-width:1180px; margin:0 auto; padding:28px 24px 80px;}
-.compact .app{max-width:1020px; padding:16px 18px 50px;}
+a11y-hidden{display:none;}
+:focus-visible{outline:2px solid var(--brand); outline-offset:2px;}
 
-/* ---- Top bar ---- */
-.topbar{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:26px; flex-wrap:wrap;}
+/* ============================================================
+   TOPBAR
+   ============================================================ */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:16px 4px 22px;
+  gap:16px; flex-wrap:wrap;
+}
 .brand{display:flex; align-items:center; gap:10px;}
-.brand .mark{width:34px; height:34px; border-radius:10px; background:linear-gradient(135deg,var(--accent),var(--purple)); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-weight:700; color:#0a0e17; font-size:16px;}
-.brand h1{font-family:var(--font-display); font-size:18px; font-weight:600; letter-spacing:-.01em;}
-.brand span.sub{display:block; font-size:11px; color:var(--text-faint); font-weight:500; margin-top:-2px;}
-.topbar-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.brand .mark{
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg, var(--brand), #7B5CF0);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 16px -6px rgba(76,124,243,0.6);
+  flex-shrink:0;
+}
+.brand .mark svg{width:18px;height:18px;}
+.brand h1{
+  font-family:var(--font-display); font-weight:800; font-size:16.5px; letter-spacing:-0.01em;
+}
+.brand .sub{font-size:11px; color:var(--text-faint); font-weight:500; margin-top:1px;}
+
+.topbar-right{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.clock-chip{
+  font-family:var(--font-mono); font-size:12.5px; color:var(--text-dim);
+  background:var(--surface); border:1px solid var(--border); border-radius:999px;
+  padding:8px 14px; display:flex; align-items:center; gap:8px;
+}
+.clock-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--success); box-shadow:0 0 0 3px rgba(52,211,153,0.18);}
+
 .icon-btn{
-  width:38px; height:38px; border-radius:11px; border:1px solid var(--border); background:var(--surface);
-  color:var(--text-muted); display:flex; align-items:center; justify-content:center; transition:all .15s ease;
+  width:36px;height:36px; border-radius:10px; border:1px solid var(--border);
+  background:var(--surface); color:var(--text-dim); display:flex; align-items:center; justify-content:center;
+  transition:.15s ease; position:relative;
 }
-.icon-btn:hover{color:var(--text); border-color:var(--border-strong); background:var(--surface-2); transform:translateY(-1px);}
-.icon-btn svg{width:17px; height:17px;}
+.icon-btn:hover{background:var(--surface-2); color:var(--text); border-color:var(--brand-dim);}
+.icon-btn svg{width:16px;height:16px;}
 
-/* ---- Tabs ---- */
-.tabs{display:flex; gap:4px; background:var(--surface); border:1px solid var(--border); padding:4px; border-radius:12px; margin-bottom:22px; width:fit-content;}
-.tab-btn{padding:8px 16px; border:none; background:transparent; color:var(--text-muted); font-size:13px; font-weight:600; border-radius:9px; transition:all .15s ease;}
-.tab-btn.active{background:var(--surface-3); color:var(--text);}
-.tab-btn:hover:not(.active){color:var(--text);}
-
-/* ---- Card base ---- */
-.card{
-  background:linear-gradient(180deg, var(--surface), var(--bg-elev));
-  border:1px solid var(--border); border-radius:var(--radius-lg); padding:22px;
-  box-shadow:var(--shadow);
+select.day-select{
+  background:var(--surface); border:1px solid var(--border); color:var(--text);
+  border-radius:10px; padding:8px 10px; font-size:12.5px; font-weight:600;
 }
-.card + .card{margin-top:18px;}
-.card-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; gap:10px; flex-wrap:wrap;}
-.card-head h2{font-family:var(--font-display); font-size:15px; font-weight:600; letter-spacing:.01em;}
-.card-head .hint{font-size:12px; color:var(--text-faint);}
 
-/* ============================= STATUS GRID ============================= */
-.status-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px;}
+.history-banner{
+  display:none; align-items:center; justify-content:space-between; gap:10px;
+  background:linear-gradient(90deg, rgba(251,191,36,0.14), rgba(251,191,36,0.04));
+  border:1px solid rgba(251,191,36,0.3); color:#FBBF24;
+  border-radius:var(--radius-sm); padding:10px 16px; font-size:12.5px; font-weight:600;
+  margin-bottom:16px;
+}
+.history-banner.show{display:flex;}
+.history-banner button{
+  background:rgba(251,191,36,0.16); border:1px solid rgba(251,191,36,0.4); color:#FBBF24;
+  padding:5px 12px; border-radius:8px; font-size:11.5px; font-weight:700;
+}
+
+/* ============================================================
+   HERO / LIVE STATUS RING (signature element)
+   ============================================================ */
+.hero{
+  background:linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:34px 30px;
+  display:flex; align-items:center; gap:34px; flex-wrap:wrap;
+  box-shadow:var(--shadow-card);
+  position:relative; overflow:hidden;
+  margin-bottom:18px;
+}
+.hero::before{
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(600px circle at 85% -10%, rgba(76,124,243,0.14), transparent 60%);
+  pointer-events:none;
+}
+.ring-wrap{ position:relative; width:186px; height:186px; flex-shrink:0; }
+.ring-wrap svg{ width:100%; height:100%; transform:rotate(-90deg); }
+.ring-track{fill:none; stroke:var(--border); stroke-width:9;}
+.ring-progress{fill:none; stroke-width:9; stroke-linecap:round; transition:stroke-dashoffset 1s linear, stroke .3s ease;}
+.ring-center{
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+}
+.ring-center .status-dot{width:9px;height:9px;border-radius:50%; margin-bottom:4px;}
+.ring-center .status-name{font-family:var(--font-display); font-weight:800; font-size:14px; text-align:center; padding:0 10px; line-height:1.2;}
+.ring-center .status-elapsed{font-family:var(--font-mono); font-size:11px; color:var(--text-faint); margin-top:2px;}
+
+.hero-mid{flex:1; min-width:220px;}
+.eyebrow{font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--text-faint); margin-bottom:8px;}
+.timer-value{
+  font-family:var(--font-mono); font-weight:700; font-size:56px; letter-spacing:-0.02em;
+  line-height:1; margin-bottom:14px; font-variant-numeric:tabular-nums;
+}
+.limit-bar-wrap{max-width:340px;}
+.limit-bar-track{height:6px; border-radius:99px; background:var(--surface-3); overflow:hidden; margin-bottom:6px;}
+.limit-bar-fill{height:100%; border-radius:99px; transition:width 1s linear, background .3s ease;}
+.limit-caption{font-size:11.5px; color:var(--text-faint); font-weight:500;}
+.limit-caption.over{color:var(--danger); font-weight:700;}
+
+.hero-actions{display:flex; flex-direction:column; gap:8px; min-width:150px;}
+.btn{
+  border-radius:10px; padding:9px 14px; font-size:12.5px; font-weight:700;
+  border:1px solid var(--border); background:var(--surface); color:var(--text-dim);
+  display:flex; align-items:center; gap:7px; transition:.15s ease; justify-content:center;
+}
+.btn:hover{background:var(--surface-3); color:var(--text); transform:translateY(-1px);}
+.btn svg{width:14px;height:14px;}
+.btn.primary{background:var(--brand); border-color:var(--brand); color:white;}
+.btn.primary:hover{background:#3D6BE0;}
+.btn.danger-ghost{color:var(--danger); border-color:rgba(248,113,113,0.3);}
+.btn.danger-ghost:hover{background:rgba(248,113,113,0.1);}
+
+/* ============================================================
+   STATUS GRID
+   ============================================================ */
+.section-head{display:flex; align-items:center; justify-content:space-between; margin:26px 0 12px; gap:10px; flex-wrap:wrap;}
+.section-head h2{font-family:var(--font-display); font-size:14.5px; font-weight:800; letter-spacing:-0.01em;}
+.section-head .hint{font-size:11.5px; color:var(--text-faint); font-weight:500;}
+
+.status-grid{
+  display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:10px;
+}
 .status-btn{
-  position:relative; text-align:left; padding:13px 14px; border-radius:var(--radius); border:1px solid var(--border);
-  background:var(--surface-2); color:var(--text); transition:all .18s cubic-bezier(.2,.8,.3,1); overflow:hidden;
+  position:relative;
+  border-radius:999px;
+  padding:12px 16px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text);
+  font-weight:700; font-size:13px;
+  display:flex; align-items:center; gap:9px;
+  transition:.15s ease; text-align:left;
+  overflow:hidden;
 }
-.status-btn:hover{transform:translateY(-2px); border-color:var(--border-strong); box-shadow:0 10px 24px -12px rgba(0,0,0,.5);}
-.status-btn .dot{width:9px; height:9px; border-radius:50%; display:inline-block; margin-right:8px; box-shadow:0 0 0 4px var(--dot-soft,transparent);}
-.status-btn .label{font-size:13px; font-weight:600;}
-.status-btn .kb{position:absolute; top:8px; right:10px; font-family:var(--font-mono); font-size:10px; color:var(--text-faint);}
-.status-btn.active{background:var(--dot-soft); border-color:var(--dot,var(--accent)); box-shadow:0 0 0 1px var(--dot,var(--accent)) inset, 0 12px 28px -14px var(--dot,var(--accent));}
-.status-btn.active .label{color:var(--text);}
-
-/* ============================= TIMER ============================= */
-.timer-card{display:flex; align-items:center; gap:28px; flex-wrap:wrap; justify-content:space-between;}
-.timer-left{display:flex; align-items:center; gap:22px;}
-.ring-wrap{position:relative; width:132px; height:132px; flex:none;}
-.ring-wrap svg{transform:rotate(-90deg); width:132px; height:132px;}
-.ring-bg{fill:none; stroke:var(--border); stroke-width:8;}
-.ring-fg{fill:none; stroke:var(--ring-color,var(--accent)); stroke-width:8; stroke-linecap:round; transition:stroke-dashoffset .5s ease, stroke .4s ease;}
-.ring-center{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column;}
-.ring-center .pulse{width:9px; height:9px; border-radius:50%; background:var(--ring-color,var(--accent)); box-shadow:0 0 0 0 var(--ring-color,var(--accent)); animation:pulse 2s infinite;}
-@keyframes pulse{
-  0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--ring-color,var(--accent)) 55%, transparent);}
-  70%{box-shadow:0 0 0 14px transparent;}
-  100%{box-shadow:0 0 0 0 transparent;}
+.status-btn .kbd{
+  font-family:var(--font-mono); font-size:9.5px; color:var(--text-faint);
+  border:1px solid var(--border-soft); border-radius:4px; padding:1px 4px;
+  margin-left:auto; flex-shrink:0;
 }
-.timer-info .eyebrow{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--text-faint); font-weight:600; margin-bottom:4px;}
-.timer-info .status-name{font-family:var(--font-display); font-size:26px; font-weight:700; letter-spacing:-.01em; margin-bottom:8px;}
-.timer-info .time{font-family:var(--font-mono); font-size:44px; font-weight:600; letter-spacing:.01em; line-height:1;}
-.timer-info .limit-note{margin-top:8px; font-size:12px; color:var(--text-muted);}
-.timer-info .limit-note.over{color:var(--danger); font-weight:600;}
-.timer-right{display:flex; flex-direction:column; gap:8px; align-items:flex-end;}
-.mini-stat{font-family:var(--font-mono); font-size:12px; color:var(--text-muted); text-align:right;}
-.mini-stat b{color:var(--text); font-weight:600;}
-.undo-btn{padding:8px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-muted); font-size:12px; font-weight:600; transition:all .15s ease;}
-.undo-btn:hover{color:var(--text); border-color:var(--border-strong);}
-.undo-btn:disabled{opacity:.4; cursor:not-allowed;}
+.status-btn .sw{width:9px;height:9px;border-radius:50%; flex-shrink:0; box-shadow:0 0 0 3px currentColor22;}
+.status-btn:hover{transform:translateY(-2px); border-color:var(--brand-dim); box-shadow:0 8px 18px -10px rgba(0,0,0,0.5);}
+.status-btn.active{
+  color:white; border-color:transparent;
+}
+.status-btn.active::after{
+  content:''; position:absolute; inset:0; opacity:.18; background:currentColor;
+}
+.status-btn .edit-dot{
+  width:20px;height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  color:var(--text-faint); opacity:0; transition:.15s ease; flex-shrink:0;
+}
+.status-btn:hover .edit-dot{opacity:1;}
+.status-btn .edit-dot:hover{color:var(--text); background:rgba(255,255,255,0.1);}
+.status-btn .edit-dot svg{width:12px;height:12px;}
+.add-status-btn{
+  border-radius:999px; padding:12px 16px; border:1px dashed var(--border); background:transparent;
+  color:var(--text-faint); font-weight:700; font-size:13px; display:flex; align-items:center; gap:8px; justify-content:center;
+}
+.add-status-btn:hover{color:var(--text); border-color:var(--brand-dim);}
 
-/* ============================= DASHBOARD ============================= */
-.summary-list{display:flex; flex-direction:column; gap:12px;}
-.summary-row{display:grid; grid-template-columns:170px 1fr 90px; align-items:center; gap:14px;}
-.summary-row .name{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600;}
-.summary-row .name .dot{width:8px; height:8px; border-radius:50%; flex:none;}
-.bar-track{height:9px; background:var(--surface-2); border-radius:6px; overflow:hidden; border:1px solid var(--border);}
-.bar-fill{height:100%; border-radius:6px; background:var(--bar-color,var(--accent)); width:0%; transition:width .7s cubic-bezier(.2,.8,.2,1); box-shadow:0 0 12px -2px var(--bar-color,var(--accent));}
-.summary-row .val{font-family:var(--font-mono); font-size:12.5px; color:var(--text-muted); text-align:right;}
-.summary-total{display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);}
-.summary-total .label{font-size:13px; font-weight:600; color:var(--text-muted);}
-.summary-total .val{font-family:var(--font-mono); font-size:20px; font-weight:700;}
+/* ============================================================
+   DASHBOARD
+   ============================================================ */
+.dashboard-grid{display:grid; grid-template-columns:1.4fr 1fr; gap:14px; align-items:start;}
+@media(max-width:860px){.dashboard-grid{grid-template-columns:1fr;}}
 
-/* ============================= STATS GRID ============================= */
-.stats-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px;}
-.stat-tile{background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius); padding:16px;}
-.stat-tile .label{font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-faint); font-weight:600; margin-bottom:8px;}
-.stat-tile .value{font-family:var(--font-display); font-size:22px; font-weight:700;}
-.stat-tile .value small{font-size:13px; color:var(--text-muted); font-weight:500;}
+.card{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
+  padding:20px; box-shadow:var(--shadow-card);
+}
+.summary-card .total-row{
+  display:flex; justify-content:space-between; align-items:baseline; margin-bottom:16px;
+  padding-bottom:14px; border-bottom:1px solid var(--border-soft);
+}
+.summary-card .total-row .label{font-size:12px; color:var(--text-faint); font-weight:600; text-transform:uppercase; letter-spacing:.06em;}
+.summary-card .total-row .value{font-family:var(--font-mono); font-size:22px; font-weight:700;}
 
-/* ============================= TIMELINE ============================= */
-.timeline-search{width:100%; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:13px; margin-bottom:14px;}
-.timeline-search:focus{outline:none; border-color:var(--accent);}
-.timeline{position:relative; padding-left:18px;}
-.timeline::before{content:''; position:absolute; left:4px; top:4px; bottom:4px; width:1.5px; background:var(--border);}
-.tl-item{position:relative; padding:0 0 16px 18px;}
-.tl-item::before{content:''; position:absolute; left:-18px; top:4px; width:9px; height:9px; border-radius:50%; background:var(--dot,var(--accent)); box-shadow:0 0 0 3px var(--dot-soft,transparent);}
-.tl-item .row{display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;}
-.tl-item .name{font-size:13.5px; font-weight:600;}
-.tl-item .dur{font-family:var(--font-mono); font-size:12px; color:var(--text-muted);}
-.tl-item .range{font-family:var(--font-mono); font-size:11.5px; color:var(--text-faint); margin-top:2px;}
-.empty-note{color:var(--text-faint); font-size:13px; padding:20px 0; text-align:center;}
+.summary-row{display:flex; align-items:center; gap:12px; padding:9px 0;}
+.summary-row .sw{width:10px;height:10px;border-radius:3px; flex-shrink:0;}
+.summary-row .name{font-size:12.5px; font-weight:600; width:130px; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.summary-row .bar-track{flex:1; height:8px; border-radius:99px; background:var(--surface-3); overflow:hidden;}
+.summary-row .bar-fill{height:100%; border-radius:99px; transition:width .6s cubic-bezier(.4,0,.2,1);}
+.summary-row .dur{font-family:var(--font-mono); font-size:12px; color:var(--text-dim); width:64px; text-align:right; flex-shrink:0;}
+.summary-row .pct{font-family:var(--font-mono); font-size:10.5px; color:var(--text-faint); width:38px; text-align:right; flex-shrink:0;}
 
-/* ============================= HISTORY ============================= */
-.history-controls{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
-select.day-select{padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:13px; font-family:var(--font-body);}
-.export-row{display:flex; gap:8px;}
-.btn{padding:9px 15px; border-radius:10px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:12.5px; font-weight:600; transition:all .15s ease; display:inline-flex; align-items:center; gap:6px;}
-.btn:hover{border-color:var(--border-strong); transform:translateY(-1px);}
-.btn.primary{background:var(--accent); border-color:var(--accent); color:#06251d;}
-.btn.primary:hover{background:var(--accent-strong);}
-.btn.danger-outline{color:var(--danger); border-color:var(--danger-soft);}
-.btn.danger-outline:hover{background:var(--danger-soft);}
+.stats-stack{display:flex; flex-direction:column; gap:14px;}
+.stat-tile{display:flex; align-items:center; justify-content:space-between; padding:14px 18px;}
+.stat-tile .stat-label{font-size:12px; color:var(--text-faint); font-weight:600;}
+.stat-tile .stat-value{font-family:var(--font-mono); font-size:19px; font-weight:700;}
+.stat-tile-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.stat-tile-grid .card{padding:14px 16px;}
+.stat-tile-grid .stat-label{font-size:11px; margin-bottom:6px;}
+.stat-tile-grid .stat-value{font-size:20px;}
 
-/* ============================= GRID TWO-COL ============================= */
-.two-col{display:grid; grid-template-columns:1.1fr 0.9fr; gap:18px; align-items:start;}
-@media (max-width:860px){.two-col{grid-template-columns:1fr;}}
+/* ============================================================
+   TIMELINE
+   ============================================================ */
+.timeline-controls{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; align-items:center;}
+.search-wrap{position:relative; flex:1; min-width:180px;}
+.search-wrap svg{position:absolute; left:12px; top:50%; transform:translateY(-50%); width:14px; height:14px; color:var(--text-faint);}
+.search-input{
+  width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px;
+  padding:9px 12px 9px 34px; font-size:12.5px; color:var(--text);
+}
+.timeline-list{display:flex; flex-direction:column; position:relative;}
+.timeline-list::before{
+  content:''; position:absolute; left:6px; top:6px; bottom:6px; width:1.5px; background:var(--border);
+}
+.tl-item{display:flex; align-items:flex-start; gap:14px; padding:10px 4px; position:relative;}
+.tl-dot{width:13px; height:13px; border-radius:50%; margin-top:3px; flex-shrink:0; z-index:1; border:2.5px solid var(--bg); box-shadow:0 0 0 1px var(--border);}
+.tl-content{flex:1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+.tl-name{font-size:13px; font-weight:700;}
+.tl-time{font-family:var(--font-mono); font-size:11.5px; color:var(--text-faint);}
+.tl-dur{font-family:var(--font-mono); font-size:12px; color:var(--text-dim); background:var(--surface-2); padding:3px 9px; border-radius:99px; border:1px solid var(--border-soft);}
+.tl-empty{color:var(--text-faint); font-size:12.5px; padding:20px 4px; text-align:center;}
 
-/* ============================= MODAL / SETTINGS ============================= */
-.overlay{position:fixed; inset:0; background:rgba(5,7,12,.6); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; z-index:100; padding:20px; opacity:0; pointer-events:none; transition:opacity .2s ease;}
-.overlay.show{opacity:1; pointer-events:auto;}
-.modal{width:100%; max-width:640px; max-height:82vh; overflow-y:auto; background:var(--bg-elev); border:1px solid var(--border-strong); border-radius:var(--radius-lg); padding:24px; box-shadow:var(--shadow); transform:translateY(12px); transition:transform .2s ease;}
-.overlay.show .modal{transform:translateY(0);}
-.modal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;}
-.modal-head h2{font-family:var(--font-display); font-size:17px; font-weight:600;}
-.close-x{width:30px; height:30px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); color:var(--text-muted);}
-.settings-row{display:grid; grid-template-columns:26px 1.3fr 90px 90px; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border);}
-.settings-row input[type="text"]{background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; color:var(--text); font-size:12.5px; width:100%;}
-.settings-row input[type="number"]{background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px; color:var(--text); font-size:12.5px; width:100%;}
-.settings-row input[type="color"]{width:26px; height:26px; border:none; border-radius:50%; padding:0; background:none; cursor:pointer;}
-.settings-foot{display:flex; align-items:center; justify-content:space-between; margin-top:18px; padding-top:16px; border-top:1px solid var(--border); flex-wrap:wrap; gap:10px;}
-.toggle-row{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--text-muted);}
-.switch{position:relative; width:38px; height:22px; background:var(--surface-3); border-radius:20px; border:1px solid var(--border); flex:none;}
-.switch input{opacity:0; width:0; height:0; position:absolute;}
-.switch .knob{position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--text-muted); transition:all .2s ease;}
-.switch input:checked + .knob{background:var(--accent); left:18px;}
+/* ============================================================
+   FOOTER CONTROLS
+   ============================================================ */
+.footer-controls{display:flex; gap:10px; flex-wrap:wrap; margin-top:26px; padding-top:20px; border-top:1px solid var(--border-soft);}
 
-.toast{position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--surface-3); border:1px solid var(--border-strong); color:var(--text); padding:12px 18px; border-radius:12px; font-size:13px; font-weight:500; box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:all .25s ease; z-index:200; display:flex; align-items:center; gap:8px;}
-.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
-.toast.warn{border-color:var(--danger-soft); color:var(--danger);}
+/* ============================================================
+   MODAL / TOAST
+   ============================================================ */
+.overlay{
+  position:fixed; inset:0; background:rgba(5,8,14,0.6); backdrop-filter:blur(6px);
+  display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
+}
+.overlay.show{display:flex;}
+.modal{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
+  padding:24px; width:100%; max-width:360px; box-shadow:0 30px 60px -20px rgba(0,0,0,0.6);
+}
+.modal h3{font-family:var(--font-display); font-size:15px; margin-bottom:16px; font-weight:800;}
+.field{margin-bottom:14px;}
+.field label{display:block; font-size:11.5px; font-weight:700; color:var(--text-faint); margin-bottom:6px; text-transform:uppercase; letter-spacing:.05em;}
+.field input[type=text], .field input[type=number]{
+  width:100%; background:var(--surface-2); border:1px solid var(--border); border-radius:9px;
+  padding:9px 11px; font-size:13px; color:var(--text);
+}
+.field input[type=color]{width:100%; height:38px; border-radius:9px; border:1px solid var(--border); background:var(--surface-2); padding:3px;}
+.field .swatches{display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;}
+.field .swatch{width:22px;height:22px;border-radius:50%; border:2px solid transparent; flex-shrink:0;}
+.field .swatch.sel{border-color:var(--text);}
+.modal-actions{display:flex; gap:8px; margin-top:18px;}
+.modal-actions .btn{flex:1;}
 
-footer.foot{text-align:center; color:var(--text-faint); font-size:11.5px; margin-top:36px;}
+.toast-wrap{position:fixed; bottom:20px; right:20px; z-index:200; display:flex; flex-direction:column; gap:8px; max-width:320px;}
+.toast{
+  background:var(--surface-3); border:1px solid var(--border); border-left:3px solid var(--danger);
+  border-radius:10px; padding:12px 14px; font-size:12.5px; font-weight:600; box-shadow:0 12px 30px -12px rgba(0,0,0,0.5);
+  animation:slideIn .3s ease;
+}
+@keyframes slideIn{from{opacity:0; transform:translateX(20px);} to{opacity:1; transform:translateX(0);}}
 
 @media (max-width:600px){
-  .timer-info .time{font-size:34px;}
-  .summary-row{grid-template-columns:120px 1fr 70px;}
+  .timer-value{font-size:40px;}
+  .ring-wrap{width:140px;height:140px;}
+  .hero{padding:22px 18px;}
+  .summary-row .name{width:90px;}
+}
+
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:0.001s !important; transition-duration:0.001s !important;}
 }
 </style>
 </head>
 <body>
-<div class="app" id="appRoot">
+<div class="app" id="app">
 
+  <!-- TOPBAR -->
   <div class="topbar">
     <div class="brand">
-      <div class="mark">S</div>
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+      </div>
       <div>
-        <h1>Statusline</h1>
-        <span class="sub">Shift time tracker</span>
+        <h1>Status Desk</h1>
+        <div class="sub" id="dateLabel">—</div>
       </div>
     </div>
-    <div class="topbar-actions">
-      <button class="icon-btn" id="settingsBtn" title="Settings">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15a3 3 0 100-6 3 3 0 000 6z"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    <div class="topbar-right">
+      <div class="clock-chip"><span class="dot"></span><span id="liveClock">00:00:00</span></div>
+      <select class="day-select" id="daySelect" title="View a different day"></select>
+      <button class="icon-btn" id="themeToggle" title="Toggle light / dark mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
       </button>
-      <button class="icon-btn" id="compactBtn" title="Compact mode">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
+      <button class="icon-btn" id="compactToggle" title="Toggle compact mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/></svg>
       </button>
-      <button class="icon-btn" id="fullscreenBtn" title="Fullscreen">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 3H5a2 2 0 00-2 2v3M16 3h3a2 2 0 012 2v3M8 21H5a2 2 0 01-2-2v-3M16 21h3a2 2 0 002-2v-3"/></svg>
+      <button class="icon-btn" id="fullscreenToggle" title="Toggle fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
       </button>
-      <button class="icon-btn" id="themeBtn" title="Toggle theme">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+      <button class="icon-btn" id="soundToggle" title="Toggle limit-warning sound">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M19 9a5 5 0 0 1 0 6"/></svg>
       </button>
     </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab-btn active" data-tab="live">Live</button>
-    <button class="tab-btn" data-tab="history">History</button>
+  <div class="history-banner" id="historyBanner">
+    <span id="historyBannerText">Viewing a past day — read only.</span>
+    <button id="backToTodayBtn">Back to today</button>
   </div>
 
-  <!-- ================= LIVE TAB ================= -->
-  <div id="tab-live">
-
-    <div class="card timer-card">
-      <div class="timer-left">
-        <div class="ring-wrap">
-          <svg viewBox="0 0 132 132">
-            <circle class="ring-bg" cx="66" cy="66" r="58"/>
-            <circle class="ring-fg" id="ringFg" cx="66" cy="66" r="58" stroke-dasharray="364.4" stroke-dashoffset="364.4"/>
-          </svg>
-          <div class="ring-center">
-            <div class="pulse" id="pulseDot"></div>
-          </div>
-        </div>
-        <div class="timer-info">
-          <div class="eyebrow">Current status</div>
-          <div class="status-name" id="curStatusName">Offline</div>
-          <div class="time" id="curTime">00:00:00</div>
-          <div class="limit-note" id="limitNote"></div>
-        </div>
-      </div>
-      <div class="timer-right">
-        <div class="mini-stat">Switches today: <b id="switchCount">0</b></div>
-        <div class="mini-stat">Logged today: <b id="loggedTotal">0h 00m</b></div>
-        <button class="undo-btn" id="undoBtn" disabled>↺ Undo last switch</button>
+  <!-- HERO -->
+  <div class="hero">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 120 120">
+        <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+        <circle class="ring-progress" id="ringProgress" cx="60" cy="60" r="52" stroke="#4C7CF3"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="status-dot" id="ringDot" style="background:#4C7CF3"></div>
+        <div class="status-name" id="ringStatusName">Offline</div>
+        <div class="status-elapsed" id="ringElapsed">since —</div>
       </div>
     </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2>Switch status</h2>
-        <span class="hint">Press 1–9 for shortcuts</span>
-      </div>
-      <div class="status-grid" id="statusGrid"></div>
-    </div>
-
-    <div class="two-col">
-      <div class="card">
-        <div class="card-head">
-          <h2>Today's summary</h2>
-          <span class="hint" id="todayDateLabel"></span>
-        </div>
-        <div class="summary-list" id="summaryList"></div>
-        <div class="summary-total">
-          <span class="label">Total logged time</span>
-          <span class="val" id="summaryTotalVal">0h 00m</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head"><h2>Statistics</h2></div>
-        <div class="stats-grid" id="statsGrid"></div>
+    <div class="hero-mid">
+      <div class="eyebrow">Time in current status</div>
+      <div class="timer-value" id="timerValue">00:00:00</div>
+      <div class="limit-bar-wrap" id="limitBarWrap" style="display:none;">
+        <div class="limit-bar-track"><div class="limit-bar-fill" id="limitBarFill"></div></div>
+        <div class="limit-caption" id="limitCaption"></div>
       </div>
     </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2>Timeline</h2>
-        <span class="hint" id="timelineHint"></span>
-      </div>
-      <input type="text" class="timeline-search" id="timelineSearch" placeholder="Search timeline by status name…">
-      <div class="timeline" id="timelineList"></div>
-    </div>
-
-  </div>
-
-  <!-- ================= HISTORY TAB ================= -->
-  <div id="tab-history" class="hidden">
-    <div class="card">
-      <div class="card-head">
-        <h2>Browse a previous day</h2>
-      </div>
-      <div class="history-controls">
-        <select class="day-select" id="daySelect"></select>
-        <div class="export-row">
-          <button class="btn" id="exportCsvBtn">⬇ Export CSV</button>
-          <button class="btn" id="exportJsonBtn">⬇ Export JSON</button>
-          <button class="btn danger-outline" id="resetBtn">Reset today</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="two-col">
-      <div class="card">
-        <div class="card-head"><h2 id="histSummaryTitle">Summary</h2></div>
-        <div class="summary-list" id="histSummaryList"></div>
-        <div class="summary-total">
-          <span class="label">Total logged time</span>
-          <span class="val" id="histSummaryTotalVal">0h 00m</span>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-head"><h2>Statistics</h2></div>
-        <div class="stats-grid" id="histStatsGrid"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><h2>Timeline</h2></div>
-      <div class="timeline" id="histTimelineList"></div>
+    <div class="hero-actions">
+      <button class="btn" id="undoBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        Undo last switch
+      </button>
+      <button class="btn danger-ghost" id="resetBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg>
+        Reset today
+      </button>
     </div>
   </div>
 
-  <footer class="foot">Statusline — all data stays in your browser (localStorage). No backend, no tracking.</footer>
+  <!-- STATUS GRID -->
+  <div class="section-head">
+    <h2>Statuses</h2>
+    <span class="hint">Click to switch · press 1–9 for quick switch · pencil icon to edit</span>
+  </div>
+  <div class="status-grid" id="statusGrid"></div>
+
+  <!-- DASHBOARD -->
+  <div class="section-head"><h2>Today's Summary</h2><span class="hint" id="switchCountHint"></span></div>
+  <div class="dashboard-grid">
+    <div class="card summary-card">
+      <div class="total-row">
+        <div class="label">Total logged time</div>
+        <div class="value" id="totalLogged">00:00:00</div>
+      </div>
+      <div id="summaryRows"></div>
+    </div>
+    <div class="stats-stack">
+      <div class="stat-tile-grid">
+        <div class="card"><div class="stat-label">Total work time</div><div class="stat-value" id="statWork">0m</div></div>
+        <div class="card"><div class="stat-label">Total break time</div><div class="stat-value" id="statBreak">0m</div></div>
+        <div class="card"><div class="stat-label">Longest single break</div><div class="stat-value" id="statLongestBreak">0m</div></div>
+        <div class="card"><div class="stat-label">Status switches</div><div class="stat-value" id="statSwitches">0</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="section-head"><h2>Timeline</h2></div>
+  <div class="card">
+    <div class="timeline-controls">
+      <div class="search-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input class="search-input" id="searchInput" placeholder="Search timeline by status name…">
+      </div>
+    </div>
+    <div class="timeline-list" id="timelineList"></div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer-controls">
+    <button class="btn primary" id="exportCsvBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      Export CSV
+    </button>
+    <button class="btn primary" id="exportJsonBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+      Export JSON
+    </button>
+  </div>
+
 </div>
 
-<!-- ================= SETTINGS MODAL ================= -->
-<div class="overlay" id="settingsOverlay">
+<!-- EDIT STATUS MODAL -->
+<div class="overlay" id="editOverlay">
   <div class="modal">
-    <div class="modal-head">
-      <h2>Settings</h2>
-      <button class="close-x" id="closeSettings">✕</button>
+    <h3 id="editModalTitle">Edit status</h3>
+    <div class="field">
+      <label>Name</label>
+      <input type="text" id="editName" maxlength="28">
     </div>
-    <div id="settingsList"></div>
-    <div class="settings-foot">
-      <label class="toggle-row">
-        <span class="switch"><input type="checkbox" id="soundToggle"><span class="knob"></span></span>
-        Sound alert when a status exceeds its limit
-      </label>
-      <button class="btn primary" id="saveSettingsBtn">Save changes</button>
+    <div class="field">
+      <label>Color</label>
+      <input type="color" id="editColor">
+      <div class="swatches" id="colorSwatches"></div>
+    </div>
+    <div class="field">
+      <label>Category</label>
+      <input type="text" id="editCategoryDisplay" disabled style="opacity:.6;">
+      <select id="editCategory" style="width:100%; margin-top:6px; background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:9px 11px; color:var(--text); font-size:13px;">
+        <option value="work">Work / productive</option>
+        <option value="break">Break / away</option>
+        <option value="offline">Offline / not available</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Time limit (minutes, 0 = none)</label>
+      <input type="number" id="editLimit" min="0" step="1">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="editCancelBtn">Cancel</button>
+      <button class="btn danger-ghost" id="editDeleteBtn">Delete</button>
+      <button class="btn primary" id="editSaveBtn">Save</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast-wrap" id="toastWrap"></div>
 
 <script>
 (function(){
 "use strict";
 
-/* ============================= DEFAULT CONFIG ============================= */
+/* ============================================================
+   CONSTANTS & DEFAULTS
+   ============================================================ */
+const STORAGE_CONFIG_KEY = "sdesk_config_v1";
+const STORAGE_DAY_PREFIX = "sdesk_day_";
+const STORAGE_ACTIVE_DAY_KEY = "sdesk_active_day";
+
 const DEFAULT_STATUSES = [
-  {id:"available",   name:"Available",        category:"productive", color:"#34d8b0", limit:0},
-  {id:"break",        name:"Break",           category:"break",      color:"#f5a623", limit:15},
-  {id:"lunch",        name:"Lunch",           category:"break",      color:"#f5a623", limit:30},
-  {id:"away",         name:"Away",            category:"break",      color:"#f5a623", limit:10},
-  {id:"acw",          name:"After Contact Work", category:"productive", color:"#4ea1ff", limit:5},
-  {id:"backoffice",   name:"Back Office",     category:"productive", color:"#4ea1ff", limit:0},
-  {id:"busy",         name:"Busy",            category:"aux",        color:"#8b7cf6", limit:0},
-  {id:"calling",      name:"Calling Customer",category:"productive", color:"#34d8b0", limit:0},
-  {id:"chat",         name:"Chat",            category:"productive", color:"#34d8b0", limit:0},
-  {id:"coaching",     name:"Coaching",        category:"break",      color:"#8b7cf6", limit:20},
-  {id:"email",        name:"Email",           category:"productive", color:"#4ea1ff", limit:0},
-  {id:"failedconn",   name:"Failed Connect Agent", category:"aux",   color:"#ff5c6c", limit:0},
-  {id:"offline",      name:"Offline",         category:"aux",        color:"#7a869b", limit:0},
-  {id:"outboundcalls",name:"Outbound Calls",  category:"productive", color:"#34d8b0", limit:0},
-  {id:"outboundcamp", name:"Outbound Campaign",category:"productive",color:"#34d8b0", limit:0},
-  {id:"pendingbusy",  name:"Pending Busy",    category:"aux",        color:"#8b7cf6", limit:0},
-  {id:"precall",      name:"Pre-Call Work",   category:"productive", color:"#4ea1ff", limit:5},
-  {id:"social",       name:"Social Media",    category:"productive", color:"#4ea1ff", limit:0},
-  {id:"sysaux",       name:"System Aux",      category:"aux",        color:"#8b7cf6", limit:0},
-  {id:"teammeeting",  name:"Team Meeting",    category:"break",      color:"#8b7cf6", limit:60},
-  {id:"techissue",    name:"Technical Issue", category:"aux",        color:"#ff5c6c", limit:0},
-  {id:"training",     name:"Training",        category:"break",      color:"#8b7cf6", limit:60}
+  {id:"available",        name:"Available",         color:"#34D399", category:"work",    limit:0},
+  {id:"acw",               name:"After Contact Work", color:"#60A5FA", category:"work",    limit:10},
+  {id:"away",               name:"Away",              color:"#FBBF24", category:"break",   limit:10},
+  {id:"backoffice",         name:"Back Office",       color:"#818CF8", category:"work",    limit:0},
+  {id:"break",              name:"Break",             color:"#F59E0B", category:"break",   limit:15},
+  {id:"lunch",              name:"Lunch",             color:"#FB923C", category:"break",   limit:30},
+  {id:"busy",               name:"Busy",              color:"#38BDF8", category:"work",    limit:0},
+  {id:"callingcustomer",    name:"Calling Customer",  color:"#22D3EE", category:"work",    limit:0},
+  {id:"chat",               name:"Chat",              color:"#2DD4BF", category:"work",    limit:0},
+  {id:"coaching",           name:"Coaching",          color:"#A78BFA", category:"work",    limit:0},
+  {id:"email",              name:"Email",             color:"#67E8F9", category:"work",    limit:0},
+  {id:"failedconnect",      name:"Failed Connect Agent", color:"#F87171", category:"offline", limit:5},
+  {id:"offline",            name:"Offline",           color:"#6B7280", category:"offline", limit:0},
+  {id:"outboundcalls",      name:"Outbound Calls",    color:"#34D399", category:"work",    limit:0},
+  {id:"outboundcampaign",   name:"Outbound Campaign", color:"#4ADE80", category:"work",    limit:0},
+  {id:"pendingbusy",        name:"Pending Busy",      color:"#FBBF24", category:"work",    limit:0},
+  {id:"precall",            name:"Pre-Call Work",     color:"#93C5FD", category:"work",    limit:0},
+  {id:"socialmedia",        name:"Social Media",      color:"#F472B6", category:"break",   limit:10},
+  {id:"systemaux",          name:"System Aux",        color:"#94A3B8", category:"offline", limit:0},
+  {id:"teammeeting",        name:"Team Meeting",      color:"#C084FC", category:"work",    limit:0},
+  {id:"technicalissue",     name:"Technical Issue",   color:"#F87171", category:"offline", limit:0},
+  {id:"training",           name:"Training",          color:"#FBBF24", category:"work",    limit:0}
 ];
 
-const LS_DATA = "statusline_data_v1";
-const LS_SETTINGS = "statusline_settings_v1";
+const SWATCH_PALETTE = ["#34D399","#60A5FA","#FBBF24","#818CF8","#F59E0B","#FB923C","#38BDF8","#22D3EE","#2DD4BF","#A78BFA","#F472B6","#F87171","#C084FC","#4ADE80","#94A3B8","#6B7280"];
 
-/* ============================= STATE ============================= */
-let settings = loadSettings();
-let data = loadData();
-let undoBuffer = null; // {prevLog(popped), prevCurrent}
-let ringCircumference = 2 * Math.PI * 58;
+/* ============================================================
+   STATE
+   ============================================================ */
+let config = loadConfig();
+let activeDayKey = localStorage.getItem(STORAGE_ACTIVE_DAY_KEY) || todayKey();
+let viewingDayKey = todayKey(); // which day is currently displayed
+let day = loadDay(activeDayKey);
+let editingStatusId = null; // for modal
+let tickHandle = null;
 
-function loadSettings(){
-  try{
-    const raw = localStorage.getItem(LS_SETTINGS);
-    if(raw){
-      const parsed = JSON.parse(raw);
-      // merge in case new statuses added since last save
-      const ids = new Set(parsed.statuses.map(s=>s.id));
-      DEFAULT_STATUSES.forEach(d=>{ if(!ids.has(d.id)) parsed.statuses.push(d); });
-      return parsed;
-    }
-  }catch(e){}
-  return {statuses: JSON.parse(JSON.stringify(DEFAULT_STATUSES)), soundEnabled:true, theme:"dark", compact:false};
-}
-function saveSettings(){ localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); }
-
-function loadData(){
-  try{
-    const raw = localStorage.getItem(LS_DATA);
-    if(raw) return JSON.parse(raw);
-  }catch(e){}
-  return {days:{}};
-}
-function saveData(){ localStorage.setItem(LS_DATA, JSON.stringify(data)); }
-
+/* ============================================================
+   UTIL
+   ============================================================ */
 function todayKey(d){
   d = d || new Date();
-  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,"0"), day_ = String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day_}`;
 }
-function ensureDay(key){
-  if(!data.days[key]){
-    data.days[key] = {logs:[], current:null};
-  }
-  return data.days[key];
+function fmtHMS(totalSeconds){
+  totalSeconds = Math.max(0, Math.floor(totalSeconds));
+  const h = String(Math.floor(totalSeconds/3600)).padStart(2,"0");
+  const m = String(Math.floor((totalSeconds%3600)/60)).padStart(2,"0");
+  const s = String(totalSeconds%60).padStart(2,"0");
+  return `${h}:${m}:${s}`;
 }
-function statusById(id){ return settings.statuses.find(s=>s.id===id); }
+function fmtShort(totalSeconds){
+  totalSeconds = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(totalSeconds/3600);
+  const m = Math.floor((totalSeconds%3600)/60);
+  if(h>0) return `${h}h ${m}m`;
+  if(m>0) return `${m}m`;
+  return `${totalSeconds}s`;
+}
+function fmtClock(ts){
+  const d = new Date(ts);
+  return d.toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+}
+function fmtDateLabel(key){
+  const [y,m,d] = key.split("-").map(Number);
+  const dt = new Date(y, m-1, d);
+  return dt.toLocaleDateString(undefined, {weekday:"long", month:"long", day:"numeric", year:"numeric"});
+}
+function uid(){ return Math.random().toString(36).slice(2,9); }
+function hexWithAlpha(hex, alpha){
+  const h = hex.replace("#","");
+  const r = parseInt(h.substring(0,2),16), g = parseInt(h.substring(2,4),16), b = parseInt(h.substring(4,6),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+function statusById(id){ return config.statuses.find(s=>s.id===id); }
 
-/* ============================= MIDNIGHT ROLLOVER ============================= */
-let activeDayKey = todayKey();
-function checkRollover(){
-  const nowKey = todayKey();
-  if(nowKey !== activeDayKey){
-    const oldDay = ensureDay(activeDayKey);
-    const midnight = new Date(); midnight.setHours(0,0,0,0);
-    if(oldDay.current){
-      oldDay.logs.push({status:oldDay.current.status, start:oldDay.current.start, end: midnight.getTime()-1});
-      const carried = oldDay.current.status;
-      const newDay = ensureDay(nowKey);
-      newDay.current = {status: carried, start: midnight.getTime()};
-      oldDay.current = null;
+/* ============================================================
+   PERSISTENCE
+   ============================================================ */
+function loadConfig(){
+  try{
+    const raw = localStorage.getItem(STORAGE_CONFIG_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed.statuses && parsed.statuses.length) return parsed;
     }
-    activeDayKey = nowKey;
-    saveData();
-    renderAll();
-    showToast("A new day has started — yesterday's data was saved.");
+  }catch(e){}
+  return {
+    statuses: JSON.parse(JSON.stringify(DEFAULT_STATUSES)),
+    theme:"dark",
+    compact:false,
+    soundEnabled:true
+  };
+}
+function saveConfig(){
+  localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(config));
+}
+function loadDay(key){
+  try{
+    const raw = localStorage.getItem(STORAGE_DAY_PREFIX+key);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { entries: [], currentId: null, currentStart: null };
+}
+function saveDay(key, d){
+  localStorage.setItem(STORAGE_DAY_PREFIX+key, JSON.stringify(d));
+}
+function listDayKeys(){
+  const keys = [];
+  for(let i=0;i<localStorage.length;i++){
+    const k = localStorage.key(i);
+    if(k && k.startsWith(STORAGE_DAY_PREFIX)) keys.push(k.slice(STORAGE_DAY_PREFIX.length));
   }
+  keys.sort().reverse();
+  return keys;
 }
 
-/* ============================= CORE ACTIONS ============================= */
+/* ============================================================
+   STATUS SWITCHING LOGIC
+   ============================================================ */
 function switchStatus(id){
-  const day = ensureDay(activeDayKey);
+  if(viewingDayKey !== todayKey()){ toast("Switch back to today to change status."); return; }
   const now = Date.now();
-  undoBuffer = {prevCurrent: day.current ? {...day.current} : null, poppedLogIndex: null};
-  if(day.current){
-    day.logs.push({status: day.current.status, start: day.current.start, end: now});
+  if(day.currentId){
+    day.entries.push({
+      statusId: day.currentId,
+      start: day.currentStart,
+      end: now,
+      duration: Math.round((now - day.currentStart)/1000)
+    });
   }
-  day.current = {status: id, start: now};
-  saveData();
-  document.getElementById("undoBtn").disabled = false;
+  day.currentId = id;
+  day.currentStart = now;
+  saveDay(activeDayKey, day);
   renderAll();
 }
 
-function undoLast(){
-  if(!undoBuffer) return;
-  const day = ensureDay(activeDayKey);
-  // remove the log we just pushed (if a log was pushed) and restore previous current
-  if(day.logs.length){
-    const last = day.logs[day.logs.length-1];
-    // sanity check: the pushed log's status should match undoBuffer.prevCurrent.status
-    if(undoBuffer.prevCurrent && last.status === undoBuffer.prevCurrent.status){
-      day.logs.pop();
-    }
-  }
-  day.current = undoBuffer.prevCurrent;
-  undoBuffer = null;
-  saveData();
-  document.getElementById("undoBtn").disabled = true;
+function undoLastSwitch(){
+  if(viewingDayKey !== todayKey()){ toast("Switch back to today to undo."); return; }
+  if(day.entries.length === 0){ toast("Nothing to undo."); return; }
+  const last = day.entries.pop();
+  day.currentId = last.statusId;
+  day.currentStart = last.start;
+  saveDay(activeDayKey, day);
   renderAll();
-  showToast("Last status switch undone.");
+  toast("Reverted to previous status.");
 }
 
 function resetToday(){
   if(!confirm("Reset all of today's tracked data? This cannot be undone.")) return;
-  data.days[activeDayKey] = {logs:[], current:null};
-  saveData();
+  day = { entries: [], currentId: "offline", currentStart: Date.now() };
+  saveDay(activeDayKey, day);
   renderAll();
-  showToast("Today's session has been reset.");
+  toast("Today's session was reset.");
 }
 
-/* ============================= FORMATTERS ============================= */
-function fmtHMS(ms){
-  const s = Math.max(0, Math.floor(ms/1000));
-  const h = String(Math.floor(s/3600)).padStart(2,"0");
-  const m = String(Math.floor((s%3600)/60)).padStart(2,"0");
-  const sec = String(s%60).padStart(2,"0");
-  return h+":"+m+":"+sec;
-}
-function fmtHM(ms){
-  const totalMin = Math.round(ms/60000);
-  const h = Math.floor(totalMin/60);
-  const m = totalMin%60;
-  if(h<=0) return m+"m";
-  return h+"h "+String(m).padStart(2,"0")+"m";
-}
-function fmtClock(ts){
-  const d = new Date(ts);
-  return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
-}
-
-/* ============================= COMPUTATION ============================= */
-function computeDayAggregates(day, includeLive){
-  const totals = {}; // id -> ms
-  const entries = day.logs.slice();
-  if(includeLive && day.current){
-    entries.push({status: day.current.status, start: day.current.start, end: Date.now()});
-  }
-  entries.forEach(e=>{
-    const dur = e.end - e.start;
-    totals[e.status] = (totals[e.status]||0) + dur;
-  });
-  return {totals, entries};
-}
-
-/* ============================= RENDER: STATUS GRID ============================= */
-function renderStatusGrid(){
-  const grid = document.getElementById("statusGrid");
-  grid.innerHTML = "";
-  const day = ensureDay(activeDayKey);
-  settings.statuses.forEach((s, idx)=>{
-    const btn = document.createElement("button");
-    btn.className = "status-btn" + (day.current && day.current.status===s.id ? " active":"");
-    btn.style.setProperty("--dot", s.color);
-    btn.style.setProperty("--dot-soft", s.color+"26");
-    btn.innerHTML = `<span class="dot" style="background:${s.color}"></span><span class="label">${escapeHtml(s.name)}</span>` + (idx<9 ? `<span class="kb">${idx+1}</span>`:"");
-    btn.addEventListener("click", ()=>switchStatus(s.id));
-    grid.appendChild(btn);
-  });
-}
-
-/* ============================= RENDER: TIMER ============================= */
-function renderTimer(){
-  const day = ensureDay(activeDayKey);
-  const nameEl = document.getElementById("curStatusName");
-  const timeEl = document.getElementById("curTime");
-  const noteEl = document.getElementById("limitNote");
-  const ring = document.getElementById("ringFg");
-  const pulse = document.getElementById("pulseDot");
-
-  if(!day.current){
-    nameEl.textContent = "Not started";
-    timeEl.textContent = "00:00:00";
-    noteEl.textContent = "Pick a status below to begin tracking.";
-    ring.style.setProperty("--ring-color","var(--text-faint)");
-    ring.style.strokeDashoffset = ringCircumference;
-    return;
-  }
-  const s = statusById(day.current.status) || {name:day.current.status, color:"#8b95ab", limit:0};
-  const elapsed = Date.now() - day.current.start;
-  nameEl.textContent = s.name;
-  timeEl.textContent = fmtHMS(elapsed);
-
-  let color = s.color;
-  let progress = 0;
-  if(s.limit && s.limit>0){
-    const limitMs = s.limit*60000;
-    progress = Math.min(1, elapsed/limitMs);
-    if(elapsed > limitMs){
-      color = "#ff5c6c";
-      const over = fmtHM(elapsed-limitMs);
-      noteEl.textContent = "⚠ Over limit by " + over + " (limit " + s.limit + "m)";
-      noteEl.className = "limit-note over";
-    } else {
-      const remain = fmtHM(limitMs-elapsed);
-      noteEl.textContent = remain + " remaining of " + s.limit + "m limit";
-      noteEl.className = "limit-note";
+/* ============================================================
+   MIDNIGHT ROLLOVER
+   ============================================================ */
+function checkMidnightRollover(){
+  const tk = todayKey();
+  if(tk !== activeDayKey){
+    const now = Date.now();
+    if(day.currentId){
+      day.entries.push({
+        statusId: day.currentId,
+        start: day.currentStart,
+        end: now,
+        duration: Math.round((now - day.currentStart)/1000)
+      });
     }
-  } else {
-    progress = 0.02 + (Math.min(elapsed, 3600000)/3600000)*0.98; // gentle fill over an hour, no hard limit
-    noteEl.textContent = "No time limit set for this status";
-    noteEl.className = "limit-note";
+    saveDay(activeDayKey, day);
+    const carryStatus = day.currentId || "offline";
+    activeDayKey = tk;
+    localStorage.setItem(STORAGE_ACTIVE_DAY_KEY, activeDayKey);
+    day = loadDay(activeDayKey);
+    day.currentId = carryStatus;
+    day.currentStart = now;
+    saveDay(activeDayKey, day);
+    if(viewingDayKey !== activeDayKey){
+      viewingDayKey = activeDayKey;
+    }
+    populateDaySelect();
+    renderAll();
+    toast("New day started — yesterday's log was saved.");
   }
-  document.documentElement.style.setProperty("--ring-color-temp", color);
-  ring.style.setProperty("--ring-color", color);
-  ring.style.stroke = color;
-  pulse.style.background = color;
-  ring.style.strokeDashoffset = ringCircumference * (1-progress);
 }
 
-/* ============================= LIMIT WARNING SOUND ============================= */
+/* ============================================================
+   TOAST / NOTIFICATIONS
+   ============================================================ */
+function toast(msg, isWarning){
+  const wrap = document.getElementById("toastWrap");
+  const el = document.createElement("div");
+  el.className = "toast";
+  if(!isWarning) el.style.borderLeftColor = "var(--brand)";
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(()=>{ el.style.opacity="0"; el.style.transition="opacity .3s"; setTimeout(()=>el.remove(),300); }, 4200);
+}
+
 let audioCtx = null;
-function beep(){
-  if(!settings.soundEnabled) return;
+function playBeep(){
+  if(!config.soundEnabled) return;
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     o.type = "sine"; o.frequency.value = 880;
-    g.gain.value = 0.08;
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.4);
     o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime+0.28);
+    o.start(); o.stop(audioCtx.currentTime+0.42);
   }catch(e){}
 }
-let lastWarnedStatusKey = null;
-function checkLimitWarning(){
-  const day = ensureDay(activeDayKey);
-  if(!day.current) return;
-  const s = statusById(day.current.status);
-  if(!s || !s.limit) { lastWarnedStatusKey=null; return; }
-  const elapsed = Date.now()-day.current.start;
-  const key = day.current.status+"_"+day.current.start;
-  if(elapsed > s.limit*60000 && lastWarnedStatusKey!==key){
-    lastWarnedStatusKey = key;
-    beep();
-    showToast("⚠ "+s.name+" has exceeded its "+s.limit+"m limit.", true);
-  }
+
+let lastLimitWarnedFor = null;
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+function renderStatusGrid(){
+  const grid = document.getElementById("statusGrid");
+  grid.innerHTML = "";
+  config.statuses.forEach((s, idx)=>{
+    const btn = document.createElement("button");
+    btn.className = "status-btn" + (day.currentId===s.id ? " active" : "");
+    if(day.currentId===s.id){ btn.style.background = s.color; btn.style.color = "#fff"; }
+    btn.style.setProperty("color", day.currentId===s.id ? "#fff" : "var(--text)");
+    btn.dataset.id = s.id;
+    const kbdLabel = idx < 9 ? String(idx+1) : "";
+    btn.innerHTML = `
+      <span class="sw" style="background:${s.color}"></span>
+      <span class="label-text">${escapeHtml(s.name)}</span>
+      ${kbdLabel ? `<span class="kbd">${kbdLabel}</span>` : ""}
+      <span class="edit-dot" data-edit="${s.id}" title="Edit ${escapeHtml(s.name)}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+      </span>`;
+    btn.addEventListener("click", (e)=>{
+      if(e.target.closest("[data-edit]")) return;
+      switchStatus(s.id);
+    });
+    grid.appendChild(btn);
+  });
+  grid.querySelectorAll("[data-edit]").forEach(el=>{
+    el.addEventListener("click", (e)=>{
+      e.stopPropagation();
+      openEditModal(el.dataset.edit);
+    });
+  });
+  const addBtn = document.createElement("button");
+  addBtn.className = "add-status-btn";
+  addBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> Add status`;
+  addBtn.addEventListener("click", ()=>openEditModal(null));
+  grid.appendChild(addBtn);
 }
 
-/* ============================= RENDER: SUMMARY / STATS / TIMELINE ============================= */
-function renderSummary(listElId, totalElId, day, includeLive){
-  const {totals} = computeDayAggregates(day, includeLive);
-  const list = document.getElementById(listElId);
-  list.innerHTML = "";
-  const grandTotal = Object.values(totals).reduce((a,b)=>a+b,0) || 1;
-  const items = settings.statuses.filter(s=>totals[s.id]).sort((a,b)=>totals[b.id]-totals[a.id]);
-  if(items.length===0){
-    list.innerHTML = `<div class="empty-note">No time logged yet for this day.</div>`;
+function escapeHtml(str){
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function currentElapsedSeconds(){
+  if(!day.currentId) return 0;
+  return Math.floor((Date.now() - day.currentStart)/1000);
+}
+
+function renderHero(){
+  const cur = statusById(day.currentId);
+  const elapsed = currentElapsedSeconds();
+  document.getElementById("timerValue").textContent = fmtHMS(elapsed);
+  document.getElementById("ringStatusName").textContent = cur ? cur.name : "—";
+  document.getElementById("ringDot").style.background = cur ? cur.color : "#666";
+  document.getElementById("ringElapsed").textContent = day.currentStart ? "since " + fmtClock(day.currentStart) : "—";
+
+  const ring = document.getElementById("ringProgress");
+  const circumference = 2*Math.PI*52;
+  ring.style.stroke = cur ? cur.color : "#4C7CF3";
+
+  const limitWrap = document.getElementById("limitBarWrap");
+  if(cur && cur.limit && cur.limit > 0){
+    const limitSec = cur.limit*60;
+    const pct = Math.min(1, elapsed/limitSec);
+    ring.style.strokeDasharray = `${circumference}`;
+    ring.style.strokeDashoffset = `${circumference*(1-pct)}`;
+    limitWrap.style.display = "block";
+    const fill = document.getElementById("limitBarFill");
+    fill.style.width = (pct*100).toFixed(1)+"%";
+    const over = elapsed > limitSec;
+    fill.style.background = over ? "var(--danger)" : (pct>0.8 ? "var(--warning)" : cur.color);
+    const cap = document.getElementById("limitCaption");
+    if(over){
+      cap.textContent = `Over limit by ${fmtShort(elapsed-limitSec)} (limit ${cur.limit}m)`;
+      cap.className = "limit-caption over";
+      if(lastLimitWarnedFor !== cur.id+"_"+Math.floor(elapsed/30)){
+        lastLimitWarnedFor = cur.id+"_"+Math.floor(elapsed/30);
+        playBeep();
+        toast(`⚠ ${cur.name} has exceeded its ${cur.limit}m limit`, true);
+      }
+    }else{
+      cap.textContent = `${fmtShort(limitSec-elapsed)} remaining of ${cur.limit}m limit`;
+      cap.className = "limit-caption";
+    }
+  }else{
+    limitWrap.style.display = "none";
+    const pct = Math.min(1, (elapsed%3600)/3600);
+    ring.style.strokeDasharray = `${circumference}`;
+    ring.style.strokeDashoffset = `${circumference*(1-pct)}`;
   }
-  items.forEach(s=>{
-    const dur = totals[s.id];
-    const pct = (dur/grandTotal*100);
+
+  // re-highlight active button without full re-render, but simplest is fine for now
+}
+
+function computeTotals(){
+  const totals = {}; // id -> seconds
+  config.statuses.forEach(s=> totals[s.id] = 0);
+  day.entries.forEach(e=>{
+    totals[e.statusId] = (totals[e.statusId]||0) + e.duration;
+  });
+  if(day.currentId && viewingDayKey === todayKey()){
+    totals[day.currentId] = (totals[day.currentId]||0) + currentElapsedSeconds();
+  }
+  return totals;
+}
+
+function renderDashboard(){
+  const totals = computeTotals();
+  const totalLogged = Object.values(totals).reduce((a,b)=>a+b,0);
+  document.getElementById("totalLogged").textContent = fmtHMS(totalLogged);
+
+  const rowsEl = document.getElementById("summaryRows");
+  rowsEl.innerHTML = "";
+  const sorted = config.statuses.slice().sort((a,b)=> (totals[b.id]||0) - (totals[a.id]||0));
+  const maxVal = Math.max(1, ...sorted.map(s=>totals[s.id]||0));
+  sorted.forEach(s=>{
+    const v = totals[s.id]||0;
+    if(v === 0) return;
+    const pct = totalLogged>0 ? (v/totalLogged*100) : 0;
+    const barPct = (v/maxVal*100);
     const row = document.createElement("div");
     row.className = "summary-row";
     row.innerHTML = `
-      <div class="name"><span class="dot" style="background:${s.color}"></span>${escapeHtml(s.name)}</div>
-      <div class="bar-track"><div class="bar-fill" style="--bar-color:${s.color}; width:${pct}%"></div></div>
-      <div class="val">${fmtHM(dur)}</div>`;
-    list.appendChild(row);
+      <span class="sw" style="background:${s.color}"></span>
+      <span class="name">${escapeHtml(s.name)}</span>
+      <span class="bar-track"><span class="bar-fill" style="width:${barPct}%; background:${s.color}"></span></span>
+      <span class="dur">${fmtShort(v)}</span>
+      <span class="pct">${pct.toFixed(0)}%</span>
+    `;
+    rowsEl.appendChild(row);
   });
-  document.getElementById(totalElId).textContent = fmtHM(Object.values(totals).reduce((a,b)=>a+b,0));
+  if(rowsEl.innerHTML === "") rowsEl.innerHTML = `<div class="tl-empty">No time logged yet today.</div>`;
+
+  // stats
+  let work=0, brk=0, longestBreak=0, switches = day.entries.length;
+  config.statuses.forEach(s=>{
+    const v = totals[s.id]||0;
+    if(s.category==="work") work += v;
+    if(s.category==="break") brk += v;
+  });
+  day.entries.forEach(e=>{
+    const s = statusById(e.statusId);
+    if(s && s.category==="break" && e.duration > longestBreak) longestBreak = e.duration;
+  });
+  document.getElementById("statWork").textContent = fmtShort(work);
+  document.getElementById("statBreak").textContent = fmtShort(brk);
+  document.getElementById("statLongestBreak").textContent = fmtShort(longestBreak);
+  document.getElementById("statSwitches").textContent = switches;
+  document.getElementById("switchCountHint").textContent = `${switches} status switch${switches===1?"":"es"} today`;
 }
 
-function renderStats(gridElId, day, includeLive){
-  const {totals, entries} = computeDayAggregates(day, includeLive);
-  const work = settings.statuses.filter(s=>s.category==="productive").reduce((sum,s)=>sum+(totals[s.id]||0),0);
-  const breakT = settings.statuses.filter(s=>s.category==="break").reduce((sum,s)=>sum+(totals[s.id]||0),0);
-  const breakEntries = entries.filter(e=>{ const s=statusById(e.status); return s && s.category==="break";});
-  let longest = 0;
-  breakEntries.forEach(e=>{ longest = Math.max(longest, e.end-e.start); });
-  const grid = document.getElementById(gridElId);
-  const tiles = [
-    {label:"Total work time", value: fmtHM(work)},
-    {label:"Total break time", value: fmtHM(breakT)},
-    {label:"Longest single break", value: longest? fmtHM(longest): "—"},
-    {label:"Status switches", value: entries.length + (day.current?1:0)},
-  ];
-  grid.innerHTML = "";
-  tiles.forEach(t=>{
-    const el = document.createElement("div");
-    el.className = "stat-tile";
-    el.innerHTML = `<div class="label">${t.label}</div><div class="value">${t.value}</div>`;
-    grid.appendChild(el);
-  });
-}
-
-function renderTimeline(listElId, day, includeLive, filter){
-  const list = document.getElementById(listElId);
-  list.innerHTML = "";
-  let entries = day.logs.slice();
-  if(includeLive && day.current){
-    entries.push({status:day.current.status, start:day.current.start, end:Date.now(), live:true});
+function renderTimeline(){
+  const filter = (document.getElementById("searchInput").value||"").toLowerCase().trim();
+  const listEl = document.getElementById("timelineList");
+  listEl.innerHTML = "";
+  let items = day.entries.slice();
+  if(day.currentId && viewingDayKey === todayKey()){
+    items.push({statusId: day.currentId, start: day.currentStart, end: null, duration: currentElapsedSeconds()});
   }
-  entries.sort((a,b)=>a.start-b.start);
   if(filter){
-    const f = filter.toLowerCase();
-    entries = entries.filter(e=>{ const s=statusById(e.status); return s && s.name.toLowerCase().includes(f); });
+    items = items.filter(e=>{
+      const s = statusById(e.statusId);
+      return s && s.name.toLowerCase().includes(filter);
+    });
   }
-  if(entries.length===0){
-    list.innerHTML = `<div class="empty-note">No timeline entries yet.</div>`;
+  if(items.length === 0){
+    listEl.innerHTML = `<div class="tl-empty">No timeline entries${filter?" match your search":" yet"}.</div>`;
     return;
   }
-  entries.forEach(e=>{
-    const s = statusById(e.status) || {name:e.status, color:"#8b95ab"};
-    const item = document.createElement("div");
-    item.className = "tl-item";
-    item.style.setProperty("--dot", s.color);
-    item.style.setProperty("--dot-soft", s.color+"33");
-    const dur = e.end - e.start;
-    item.innerHTML = `
-      <div class="row">
-        <span class="name">${escapeHtml(s.name)}${e.live?' <span style="color:var(--text-faint);font-weight:500;">(ongoing)</span>':''}</span>
-        <span class="dur">${fmtHM(dur)}</span>
+  items.forEach(e=>{
+    const s = statusById(e.statusId);
+    const el = document.createElement("div");
+    el.className = "tl-item";
+    const isOngoing = e.end === null;
+    el.innerHTML = `
+      <span class="tl-dot" style="background:${s?s.color:'#888'}"></span>
+      <div class="tl-content">
+        <div>
+          <div class="tl-name">${escapeHtml(s?s.name:"Unknown")}${isOngoing?' <span style="color:var(--success); font-weight:600; font-size:11px;">● ongoing</span>':''}</div>
+          <div class="tl-time">${fmtClock(e.start)} → ${isOngoing?"now":fmtClock(e.end)}</div>
+        </div>
+        <span class="tl-dur">${fmtShort(e.duration)}</span>
       </div>
-      <div class="range">${fmtClock(e.start)} → ${e.live? 'now' : fmtClock(e.end)}</div>`;
-    list.appendChild(item);
+    `;
+    listEl.appendChild(el);
   });
 }
 
-/* ============================= RENDER ALL ============================= */
-function renderAll(){
-  const day = ensureDay(activeDayKey);
-  renderStatusGrid();
-  renderTimer();
-  renderSummary("summaryList","summaryTotalVal", day, true);
-  renderStats("statsGrid", day, true);
-  renderTimeline("timelineList", day, true, document.getElementById("timelineSearch").value);
-  document.getElementById("switchCount").textContent = day.logs.length + (day.current?1:0);
-  document.getElementById("todayDateLabel").textContent = new Date().toLocaleDateString(undefined,{weekday:'short', month:'short', day:'numeric'});
-  document.getElementById("timelineHint").textContent = (day.logs.length + (day.current?1:0)) + " entries";
-  const {totals} = computeDayAggregates(day, true);
-  document.getElementById("loggedTotal").textContent = fmtHM(Object.values(totals).reduce((a,b)=>a+b,0));
-  document.getElementById("undoBtn").disabled = !undoBuffer;
-  renderHistorySelector();
+function highlightActiveButton(){
+  document.querySelectorAll(".status-btn").forEach(btn=>{
+    const s = statusById(btn.dataset.id);
+    const isActive = day.currentId === btn.dataset.id;
+    btn.classList.toggle("active", isActive);
+    btn.style.background = isActive ? s.color : "";
+    btn.style.color = isActive ? "#fff" : "";
+  });
 }
 
-/* ============================= HISTORY TAB ============================= */
-function renderHistorySelector(){
+function renderTopbar(){
+  document.getElementById("dateLabel").textContent = fmtDateLabel(viewingDayKey);
+  const now = new Date();
+  document.getElementById("liveClock").textContent = now.toLocaleTimeString([], {hour12:false});
+}
+
+function renderHistoryBanner(){
+  const banner = document.getElementById("historyBanner");
+  const isToday = viewingDayKey === todayKey();
+  banner.classList.toggle("show", !isToday);
+  if(!isToday){
+    document.getElementById("historyBannerText").textContent = `Viewing ${fmtDateLabel(viewingDayKey)} — read only.`;
+  }
+}
+
+function populateDaySelect(){
   const sel = document.getElementById("daySelect");
-  const keys = Object.keys(data.days).sort().reverse();
-  const prevVal = sel.value;
+  const keys = listDayKeys();
+  if(!keys.includes(todayKey())) keys.unshift(todayKey());
   sel.innerHTML = "";
-  if(keys.length===0){ keys.push(activeDayKey); ensureDay(activeDayKey); }
   keys.forEach(k=>{
     const opt = document.createElement("option");
     opt.value = k;
-    const d = new Date(k+"T00:00:00");
-    opt.textContent = d.toLocaleDateString(undefined,{weekday:'short', year:'numeric', month:'short', day:'numeric'}) + (k===activeDayKey? " (today)":"");
+    opt.textContent = k===todayKey() ? `Today (${k})` : k;
     sel.appendChild(opt);
   });
-  if(prevVal && keys.includes(prevVal)) sel.value = prevVal;
-  renderHistoryView();
-}
-function renderHistoryView(){
-  const sel = document.getElementById("daySelect");
-  const key = sel.value || activeDayKey;
-  const day = ensureDay(key);
-  const isToday = key === activeDayKey;
-  document.getElementById("histSummaryTitle").textContent = "Summary — " + key;
-  renderSummary("histSummaryList","histSummaryTotalVal", day, isToday);
-  renderStats("histStatsGrid", day, isToday);
-  renderTimeline("histTimelineList", day, isToday, "");
+  sel.value = viewingDayKey;
 }
 
-/* ============================= EXPORT ============================= */
-function currentExportDayKey(){
-  return document.getElementById("tab-history").classList.contains("hidden") ? activeDayKey : document.getElementById("daySelect").value;
+function renderAll(){
+  renderTopbar();
+  renderStatusGrid();
+  renderHero();
+  renderDashboard();
+  renderTimeline();
+  renderHistoryBanner();
+  highlightActiveButton();
 }
-function exportCSV(){
-  const key = currentExportDayKey();
-  const day = ensureDay(key);
-  const {entries} = computeDayAggregates(day, key===activeDayKey);
-  let csv = "Status,Start,End,Duration (min)\n";
-  entries.sort((a,b)=>a.start-b.start).forEach(e=>{
-    const s = statusById(e.status);
-    csv += `"${s?s.name:e.status}",${new Date(e.start).toLocaleTimeString()},${new Date(e.end).toLocaleTimeString()},${Math.round((e.end-e.start)/60000)}\n`;
+
+/* ============================================================
+   TICK LOOP
+   ============================================================ */
+function tick(){
+  checkMidnightRollover();
+  renderTopbar();
+  if(viewingDayKey === todayKey()){
+    renderHero();
+    renderDashboard();
+    renderTimeline();
+  }
+}
+function startTicking(){
+  if(tickHandle) clearInterval(tickHandle);
+  tickHandle = setInterval(tick, 1000);
+}
+
+/* ============================================================
+   EDIT MODAL
+   ============================================================ */
+function openEditModal(id){
+  editingStatusId = id;
+  const overlay = document.getElementById("editOverlay");
+  const title = document.getElementById("editModalTitle");
+  const nameEl = document.getElementById("editName");
+  const colorEl = document.getElementById("editColor");
+  const catEl = document.getElementById("editCategory");
+  const limitEl = document.getElementById("editLimit");
+  const deleteBtn = document.getElementById("editDeleteBtn");
+
+  if(id){
+    const s = statusById(id);
+    title.textContent = "Edit status";
+    nameEl.value = s.name;
+    colorEl.value = s.color;
+    catEl.value = s.category;
+    limitEl.value = s.limit || 0;
+    deleteBtn.style.display = "inline-flex";
+  }else{
+    title.textContent = "Add status";
+    nameEl.value = "";
+    colorEl.value = SWATCH_PALETTE[Math.floor(Math.random()*SWATCH_PALETTE.length)];
+    catEl.value = "work";
+    limitEl.value = 0;
+    deleteBtn.style.display = "none";
+  }
+  renderSwatches(colorEl.value);
+  overlay.classList.add("show");
+  nameEl.focus();
+}
+function renderSwatches(selected){
+  const wrap = document.getElementById("colorSwatches");
+  wrap.innerHTML = "";
+  SWATCH_PALETTE.forEach(c=>{
+    const sw = document.createElement("div");
+    sw.className = "swatch" + (c.toLowerCase()===selected.toLowerCase() ? " sel" : "");
+    sw.style.background = c;
+    sw.addEventListener("click", ()=>{
+      document.getElementById("editColor").value = c;
+      renderSwatches(c);
+    });
+    wrap.appendChild(sw);
   });
-  downloadFile(csv, "statusline_"+key+".csv", "text/csv");
 }
-function exportJSON(){
-  const key = currentExportDayKey();
-  const day = ensureDay(key);
-  downloadFile(JSON.stringify({date:key, day}, null, 2), "statusline_"+key+".json", "application/json");
+function closeEditModal(){
+  document.getElementById("editOverlay").classList.remove("show");
+  editingStatusId = null;
 }
-function downloadFile(content, filename, mime){
+function saveEditModal(){
+  const name = document.getElementById("editName").value.trim();
+  if(!name){ toast("Please enter a status name."); return; }
+  const color = document.getElementById("editColor").value;
+  const category = document.getElementById("editCategory").value;
+  const limit = parseInt(document.getElementById("editLimit").value,10) || 0;
+
+  if(editingStatusId){
+    const s = statusById(editingStatusId);
+    s.name = name; s.color = color; s.category = category; s.limit = limit;
+  }else{
+    config.statuses.push({id: "custom_"+uid(), name, color, category, limit});
+  }
+  saveConfig();
+  closeEditModal();
+  renderAll();
+  toast("Status saved.");
+}
+function deleteEditModal(){
+  if(!editingStatusId) return;
+  if(!confirm("Delete this status? Historical entries will keep the name but no longer be editable here.")) return;
+  config.statuses = config.statuses.filter(s=>s.id!==editingStatusId);
+  saveConfig();
+  closeEditModal();
+  renderAll();
+  toast("Status deleted.");
+}
+
+/* ============================================================
+   EXPORT
+   ============================================================ */
+function downloadFile(filename, content, mime){
   const blob = new Blob([content], {type:mime});
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -774,136 +1078,120 @@ function downloadFile(content, filename, mime){
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
-
-/* ============================= TOAST ============================= */
-let toastTimer = null;
-function showToast(msg, isWarn){
-  const t = document.getElementById("toast");
-  t.textContent = msg;
-  t.className = "toast show" + (isWarn?" warn":"");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>{ t.classList.remove("show"); }, 3200);
-}
-
-/* ============================= SETTINGS MODAL ============================= */
-function openSettings(){
-  const list = document.getElementById("settingsList");
-  list.innerHTML = "";
-  settings.statuses.forEach(s=>{
-    const row = document.createElement("div");
-    row.className = "settings-row";
-    row.innerHTML = `
-      <input type="color" value="${s.color}" data-field="color" data-id="${s.id}">
-      <input type="text" value="${escapeAttr(s.name)}" data-field="name" data-id="${s.id}">
-      <input type="number" min="0" value="${s.limit||0}" data-field="limit" data-id="${s.id}" title="Limit (min), 0 = none">
-      <span style="font-size:11px;color:var(--text-faint);">${s.category}</span>
-    `;
-    list.appendChild(row);
+function exportCSV(){
+  let items = day.entries.slice();
+  if(day.currentId && viewingDayKey===todayKey()){
+    items.push({statusId:day.currentId, start:day.currentStart, end:Date.now(), duration:currentElapsedSeconds()});
+  }
+  let csv = "Status,Start,End,Duration (s),Duration (h:m:s)\n";
+  items.forEach(e=>{
+    const s = statusById(e.statusId);
+    csv += `"${s?s.name:"Unknown"}","${new Date(e.start).toLocaleString()}","${e.end?new Date(e.end).toLocaleString():"ongoing"}",${e.duration},"${fmtHMS(e.duration)}"\n`;
   });
-  document.getElementById("soundToggle").checked = settings.soundEnabled;
-  document.getElementById("settingsOverlay").classList.add("show");
+  downloadFile(`status-desk_${viewingDayKey}.csv`, csv, "text/csv");
+  toast("CSV exported.");
 }
-function closeSettings(){ document.getElementById("settingsOverlay").classList.remove("show"); }
-function saveSettingsFromModal(){
-  const list = document.getElementById("settingsList");
-  list.querySelectorAll("input[data-field]").forEach(inp=>{
-    const s = statusById(inp.dataset.id);
-    if(!s) return;
-    if(inp.dataset.field==="color") s.color = inp.value;
-    if(inp.dataset.field==="name") s.name = inp.value.trim() || s.name;
-    if(inp.dataset.field==="limit") s.limit = Math.max(0, parseInt(inp.value)||0);
-  });
-  settings.soundEnabled = document.getElementById("soundToggle").checked;
-  saveSettings();
-  closeSettings();
-  renderAll();
-  showToast("Settings saved.");
+function exportJSON(){
+  const data = {
+    date: viewingDayKey,
+    statuses: config.statuses,
+    entries: day.entries,
+    current: day.currentId ? {statusId: day.currentId, start: day.currentStart} : null
+  };
+  downloadFile(`status-desk_${viewingDayKey}.json`, JSON.stringify(data, null, 2), "application/json");
+  toast("JSON exported.");
 }
 
-/* ============================= THEME / COMPACT / FULLSCREEN ============================= */
+/* ============================================================
+   THEME / LAYOUT TOGGLES
+   ============================================================ */
 function applyTheme(){
-  document.documentElement.setAttribute("data-theme", settings.theme);
-}
-function toggleTheme(){
-  settings.theme = settings.theme==="dark" ? "light" : "dark";
-  saveSettings(); applyTheme();
+  document.documentElement.setAttribute("data-theme", config.theme);
 }
 function applyCompact(){
-  document.getElementById("appRoot").parentElement.classList.toggle("compact", settings.compact);
-  document.body.classList.toggle("compact", settings.compact);
+  document.getElementById("app").classList.toggle("compact", config.compact);
 }
-function toggleCompact(){
-  settings.compact = !settings.compact;
-  saveSettings(); applyCompact();
-}
-function toggleFullscreen(){
+
+/* ============================================================
+   EVENT WIRING
+   ============================================================ */
+document.getElementById("themeToggle").addEventListener("click", ()=>{
+  config.theme = config.theme === "dark" ? "light" : "dark";
+  saveConfig(); applyTheme();
+});
+document.getElementById("compactToggle").addEventListener("click", ()=>{
+  config.compact = !config.compact;
+  saveConfig(); applyCompact();
+});
+document.getElementById("fullscreenToggle").addEventListener("click", ()=>{
   if(!document.fullscreenElement){ document.documentElement.requestFullscreen().catch(()=>{}); }
-  else { document.exitFullscreen(); }
-}
-
-/* ============================= TABS ============================= */
-function switchTab(tab){
-  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
-  document.getElementById("tab-live").classList.toggle("hidden", tab!=="live");
-  document.getElementById("tab-history").classList.toggle("hidden", tab!=="history");
-  if(tab==="history") renderHistorySelector();
-}
-
-/* ============================= HELPERS ============================= */
-function escapeHtml(str){ return String(str).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-function escapeAttr(str){ return escapeHtml(str); }
-
-/* ============================= EVENTS ============================= */
-document.getElementById("settingsBtn").addEventListener("click", openSettings);
-document.getElementById("closeSettings").addEventListener("click", closeSettings);
-document.getElementById("settingsOverlay").addEventListener("click", (e)=>{ if(e.target.id==="settingsOverlay") closeSettings(); });
-document.getElementById("saveSettingsBtn").addEventListener("click", saveSettingsFromModal);
-document.getElementById("themeBtn").addEventListener("click", toggleTheme);
-document.getElementById("compactBtn").addEventListener("click", toggleCompact);
-document.getElementById("fullscreenBtn").addEventListener("click", toggleFullscreen);
-document.getElementById("undoBtn").addEventListener("click", undoLast);
+  else{ document.exitFullscreen().catch(()=>{}); }
+});
+document.getElementById("soundToggle").addEventListener("click", ()=>{
+  config.soundEnabled = !config.soundEnabled;
+  saveConfig();
+  toast(config.soundEnabled ? "Limit-warning sound enabled." : "Limit-warning sound muted.");
+});
+document.getElementById("undoBtn").addEventListener("click", undoLastSwitch);
 document.getElementById("resetBtn").addEventListener("click", resetToday);
 document.getElementById("exportCsvBtn").addEventListener("click", exportCSV);
 document.getElementById("exportJsonBtn").addEventListener("click", exportJSON);
-document.getElementById("daySelect").addEventListener("change", renderHistoryView);
-document.getElementById("timelineSearch").addEventListener("input", ()=>{
-  const day = ensureDay(activeDayKey);
-  renderTimeline("timelineList", day, true, document.getElementById("timelineSearch").value);
+document.getElementById("searchInput").addEventListener("input", renderTimeline);
+document.getElementById("editCancelBtn").addEventListener("click", closeEditModal);
+document.getElementById("editSaveBtn").addEventListener("click", saveEditModal);
+document.getElementById("editDeleteBtn").addEventListener("click", deleteEditModal);
+document.getElementById("editColor").addEventListener("input", (e)=>renderSwatches(e.target.value));
+document.getElementById("editOverlay").addEventListener("click", (e)=>{ if(e.target.id==="editOverlay") closeEditModal(); });
+document.getElementById("backToTodayBtn").addEventListener("click", ()=>{
+  viewingDayKey = todayKey();
+  activeDayKey = viewingDayKey;
+  day = loadDay(activeDayKey);
+  document.getElementById("daySelect").value = viewingDayKey;
+  renderAll();
 });
-document.querySelectorAll(".tab-btn").forEach(b=>b.addEventListener("click", ()=>switchTab(b.dataset.tab)));
+document.getElementById("daySelect").addEventListener("change", (e)=>{
+  viewingDayKey = e.target.value;
+  if(viewingDayKey === todayKey()){
+    activeDayKey = viewingDayKey;
+    day = loadDay(activeDayKey);
+  }else{
+    day = loadDay(viewingDayKey);
+  }
+  renderAll();
+});
 
 document.addEventListener("keydown", (e)=>{
-  if(e.target.tagName==="INPUT" || e.target.tagName==="TEXTAREA") return;
-  const n = parseInt(e.key);
-  if(n>=1 && n<=9 && settings.statuses[n-1]){
-    switchStatus(settings.statuses[n-1].id);
+  if(document.getElementById("editOverlay").classList.contains("show")) return;
+  if(e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || e.target.tagName === "TEXTAREA") return;
+  const num = parseInt(e.key,10);
+  if(!isNaN(num) && num>=1 && num<=9){
+    const s = config.statuses[num-1];
+    if(s) switchStatus(s.id);
   }
 });
 
-/* ============================= INIT ============================= */
+window.addEventListener("beforeunload", ()=>{
+  saveDay(activeDayKey, day);
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
 function init(){
   applyTheme();
   applyCompact();
-  if(!data.days[activeDayKey]) ensureDay(activeDayKey);
-  saveData();
+  if(!day.currentId){
+    day.currentId = "available";
+    day.currentStart = Date.now();
+    saveDay(activeDayKey, day);
+  }
+  localStorage.setItem(STORAGE_ACTIVE_DAY_KEY, activeDayKey);
+  populateDaySelect();
   renderAll();
-  setInterval(()=>{
-    checkRollover();
-    renderTimer();
-    checkLimitWarning();
-    document.getElementById("switchCount").textContent = (ensureDay(activeDayKey).logs.length) + (ensureDay(activeDayKey).current?1:0);
-    const day = ensureDay(activeDayKey);
-    const {totals} = computeDayAggregates(day, true);
-    document.getElementById("loggedTotal").textContent = fmtHM(Object.values(totals).reduce((a,b)=>a+b,0));
-  }, 1000);
-  // lighter full re-render (bars/timeline/stats) every 30s to keep them fresh without jank
-  setInterval(()=>{
-    const day = ensureDay(activeDayKey);
-    renderSummary("summaryList","summaryTotalVal", day, true);
-    renderStats("statsGrid", day, true);
-  }, 30000);
+  startTicking();
 }
 init();
+
 })();
 </script>
 </body>
